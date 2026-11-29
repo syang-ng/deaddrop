@@ -8,6 +8,43 @@
     "foundry.toml": "fc639a9f0c689d60dbc50c795981e069c74cd32f448a5e7713fe77882a8bc87e"
   },
   "cases": {
+    "paper_asset_security": {
+      "title": "Paper Section 5.2: asset-security invariant, transaction replay",
+      "mode": "tx",
+      "condition": "condition.json",
+      "target": "0x64F2095CC11e4726078F4A64d4279c7e7fB7e6Ec",
+      "blockchain": {
+        "chain_id": 1,
+        "block_number": 23555153,
+        "block_hash": "0x14f3df7fe813b44a4df6a1e6a89c722a05924a64152f18b21c1bfe32b8af75a6",
+        "state_root": "0x725acc8480ef0dc08d36e6782d78060f4fd88977a45e60b67ac2b9fd1b4dacfb"
+      },
+      "files_sha256": {
+        "condition.json": "f18820aca6d9fed4d7482987b2a40e89d0e2374c924429bd79af30d7928ab623",
+        "exploit.json": "5cc2981b622bd480b6f971b415b589afdf3cd9e3cfe2c51c73bef2a9d9697835",
+        "benign.json": "156252f4dc1e49fe6d47dfbba47c5f39067c037d38fe9a327f96e4f641f950f7",
+        "invalid_malformed.json": "c0c11ca07201af55ad20e187f3a090aa24cbd17dcb3435cdcc9e91188a29ec2d",
+        "invalid_future_block.json": "8e7ad5117db86a615dab905fdb8bc0255c1fdc9b32bf628e3dfbd316237fb977"
+      },
+      "variants": {
+        "exploit": {
+          "report": "exploit.json",
+          "expect": "accept"
+        },
+        "benign": {
+          "report": "benign.json",
+          "expect": "reject"
+        },
+        "invalid_malformed": {
+          "report": "invalid_malformed.json",
+          "expect": "reject"
+        },
+        "invalid_future_block": {
+          "report": "invalid_future_block.json",
+          "expect": "reject"
+        }
+      }
+    },
     "paper_koth": {
       "title": "Paper Section 5.3: King-of-the-Hill liveness, Forge condition",
       "condition": "cond.sol",

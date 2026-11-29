@@ -12,6 +12,7 @@
 !tee/cases
 !tee/cases/*
 !tee/cases/*/*.sol
+!tee/cases/*/*.json
 !tee/case_project
 !tee/case_project/foundry.toml
 !tee/mock_quote.py

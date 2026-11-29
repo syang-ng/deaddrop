@@ -13,14 +13,15 @@ from verify import load_policy, verify_bundle
 
 METRICS = ("validation_ns", "peak_child_rss_bytes", "cgroup_start_bytes",
            "cgroup_lifetime_peak_bytes", "quote_generation_ns")
-CASE_METRICS = METRICS + (
+# Case metrics differ by mode (Forge or transaction replay), and are null when a
+# step did not run: the report did not compile or was rejected early, the case
+# does not fork, or cgroup v2 counters are unavailable.
+CASE_METRICS = set(METRICS) | {
     "checkpoint_ns", "prepare_ns", "compile_ns", "compile_peak_rss_bytes", "test_ns",
     "test_peak_rss_bytes", "fork_wait_ns", "rpc_requests", "rpc_response_bytes", "rpc_retries",
-    "workload_peak_rss_bytes")
-# Null when the report does not compile, the case does not fork, or cgroup v2
-# counters are unavailable.
-OPTIONAL = {"cgroup_start_bytes", "cgroup_lifetime_peak_bytes", "test_ns", "test_peak_rss_bytes",
-            "fork_wait_ns", "rpc_requests", "rpc_response_bytes", "checkpoint_ns", "rpc_retries"}
+    "workload_peak_rss_bytes", "parse_ns", "health_ns", "fork_spawn_ns", "pre_state_ns",
+    "execute_ns", "post_state_ns", "anvil_peak_rss_bytes"}
+REQUIRED = ("validation_ns", "peak_child_rss_bytes", "quote_generation_ns")
 
 
 def request_bundle(endpoint, nonce, case=None, variant=None, token=None):
@@ -38,12 +39,14 @@ def request_bundle(endpoint, nonce, case=None, variant=None, token=None):
 
 def read_metrics(bundle, case=None):
     metrics = bundle["metrics"]
-    expected = METRICS if case is None else CASE_METRICS
-    if set(metrics) != set(expected):
+    if case is None:
+        valid = set(metrics) == set(METRICS)
+    else:
+        valid = set(REQUIRED) <= set(metrics) <= CASE_METRICS
+    if not valid:
         raise ValueError("unexpected guest metric fields")
-    for name in expected:
-        value = metrics[name]
-        if name in OPTIONAL and value is None:
+    for name, value in metrics.items():
+        if value is None and name not in REQUIRED:
             continue
         if type(value) is not int or value < 0:
             raise ValueError(f"invalid metric value for {name}")
