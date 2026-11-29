@@ -27,11 +27,74 @@
         "invalid_compile.sol": "b3e81ade6d6033e88025244de35cf6e1f35a63818c4d552c15c8b6aa49545384"
       },
       "variants": {
-        "exploit": {"report": "report.sol", "expect": "accept"},
-        "benign": {"report": "benign.sol", "expect": "reject"},
-        "invalid_revert": {"report": "invalid_revert.sol", "expect": "reject"},
-        "invalid_cheat": {"report": "invalid_cheat.sol", "expect": "reject"},
-        "invalid_compile": {"report": "invalid_compile.sol", "expect": "reject"}
+        "exploit": {
+          "report": "report.sol",
+          "expect": "accept"
+        },
+        "benign": {
+          "report": "benign.sol",
+          "expect": "reject"
+        },
+        "invalid_revert": {
+          "report": "invalid_revert.sol",
+          "expect": "reject"
+        },
+        "invalid_cheat": {
+          "report": "invalid_cheat.sol",
+          "expect": "reject"
+        },
+        "invalid_compile": {
+          "report": "invalid_compile.sol",
+          "expect": "reject"
+        }
+      }
+    },
+    "templedao_stax_access_control": {
+      "title": "STAX-style migration authorization regression (synthetic contract, no fork)",
+      "condition": "cond.sol",
+      "target": "0x0000000000000000000000000000000000000000",
+      "blockchain": null,
+      "files_sha256": {
+        "cond.sol": "0d3990f0930a90d03a927a718d74303c70d9786a0a3edf4f7b9b71ba3783802b",
+        "benign.sol": "0534bddb717cfcb6dc40c314ad7e4029f877b4a89515da0df4d41a9b4d4f9668"
+      },
+      "variants": {
+        "benign": {
+          "report": "benign.sol",
+          "expect": "reject"
+        }
+      }
+    },
+    "dfx_finance_reentrancy_guard": {
+      "title": "DFX-style deposit reentrancy guard regression (synthetic contract, no fork)",
+      "condition": "cond.sol",
+      "target": "0x0000000000000000000000000000000000000000",
+      "blockchain": null,
+      "files_sha256": {
+        "cond.sol": "5c1ce96abb378b86a2fbfb758df12587803bb2e039fdc2a6c67a73138f92b4f7",
+        "benign.sol": "89fa3a49cf6503b87c23c86df01d9137506c6894854f8558bd33a11c05f688f8"
+      },
+      "variants": {
+        "benign": {
+          "report": "benign.sol",
+          "expect": "reject"
+        }
+      }
+    },
+    "euler_finance_collateral_floor": {
+      "title": "Euler-style reserve allocation collateral floor regression (synthetic contract, no fork)",
+      "condition": "cond.sol",
+      "target": "0x0000000000000000000000000000000000000000",
+      "blockchain": null,
+      "files_sha256": {
+        "cond.sol": "02d887022467e3e511f78ed9c9d29cf7f27649dfb10fe3da93688b276487e451",
+        "benign.sol": "238408ae98d73128dde1a44d4f6557b79024fc0c8ef17bcd2e8f3f06d633316d"
+      },
+      "variants": {
+        "benign": {
+          "report": "benign.sol",
+          "expect": "reject"
+        }
       }
     }
   }

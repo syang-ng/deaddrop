@@ -211,12 +211,12 @@ def test_results(stdout, scrub):
 
 
 def run(case, variant):
+    """Validate one variant. A case whose blockchain is null runs in Forge's
+    local EVM without a fork, so it needs no RPC and reports no fork metrics."""
     upstream = os.environ.get("DEADDROP_RPC_URL", "").strip()
-    if not upstream:
-        raise ValueError("DEADDROP_RPC_URL is not configured")
 
     def scrub(text):
-        return (text or "").replace(upstream, "<RPC_URL>")
+        return (text or "").replace(upstream, "<RPC_URL>") if upstream else (text or "")
 
     if not Path(SOLC).is_file() or not (FORGE_STD / "src" / "Test.sol").is_file():
         raise ValueError("the pinned solc or forge-std is missing")
@@ -230,13 +230,16 @@ def run(case, variant):
         if sha256((case_dir / name).read_bytes()) != entry["files_sha256"][name]:
             raise ValueError(f"case digest mismatch: {name}")
     chain = entry["blockchain"]
+    if chain is not None and not upstream:
+        raise ValueError("DEADDROP_RPC_URL is not configured")
 
-    metrics = {}
-    proxy = UpstreamProxy(upstream)
+    metrics = {"checkpoint_ns": None}
+    proxy = UpstreamProxy(upstream) if chain is not None else None
     try:
-        started = time.monotonic_ns()
-        check_checkpoint(proxy, chain)
-        metrics["checkpoint_ns"] = time.monotonic_ns() - started
+        if proxy is not None:
+            started = time.monotonic_ns()
+            check_checkpoint(proxy, chain)
+            metrics["checkpoint_ns"] = time.monotonic_ns() - started
 
         with tempfile.TemporaryDirectory(prefix="deaddrop-case-") as directory:
             started = time.monotonic_ns()
@@ -258,10 +261,13 @@ def run(case, variant):
                 "FOUNDRY_SOLC": SOLC,
                 "FOUNDRY_OFFLINE": "true",
                 "FOUNDRY_DISABLE_NIGHTLY_WARNING": "1",
-                "MAINNET_RPC_URL": proxy.url,
                 "TARGET": entry["target"],
-                "block_num": str(chain["block_number"]),
             }
+            fork = []
+            if proxy is not None:
+                env["MAINNET_RPC_URL"] = proxy.url
+                env["block_num"] = str(chain["block_number"])
+                fork = ["--fork-url", proxy.url, "--fork-block-number", str(chain["block_number"])]
             if "RAYON_NUM_THREADS" in os.environ:
                 env["RAYON_NUM_THREADS"] = os.environ["RAYON_NUM_THREADS"]
             metrics["prepare_ns"] = time.monotonic_ns() - started
@@ -280,16 +286,15 @@ def run(case, variant):
                 verdict = "reject"
             else:
                 test = run_tool([FORGE, "test", "--root", str(project),
-                                 "--match-path", "test/inv/*",
-                                 "--fork-url", proxy.url,
-                                 "--fork-block-number", str(chain["block_number"]),
+                                 "--match-path", "test/inv/*", *fork,
                                  "--no-storage-caching", "--json"], env, timeout=600)
                 metrics["test_ns"] = test["t1"] - test["t0"]
                 metrics["test_peak_rss_bytes"] = test["peak_rss_bytes"]
-                in_test = proxy.window(test["t0"], test["t1"])
-                metrics["fork_wait_ns"] = union_ns(in_test, test["t0"], test["t1"])
-                metrics["rpc_requests"] = len(in_test)
-                metrics["rpc_response_bytes"] = sum(r["resp_bytes"] for r in in_test)
+                if proxy is not None:
+                    in_test = proxy.window(test["t0"], test["t1"])
+                    metrics["fork_wait_ns"] = union_ns(in_test, test["t0"], test["t1"])
+                    metrics["rpc_requests"] = len(in_test)
+                    metrics["rpc_response_bytes"] = sum(r["resp_bytes"] for r in in_test)
                 transcript["forge_test_rc"] = test["rc"]
                 try:
                     tests = test_results(test["stdout"], scrub)
@@ -300,12 +305,14 @@ def run(case, variant):
                 transcript["tests"] = tests
                 verdict = "accept" if any(t["status"] == "Failure" for t in tests) else "reject"
     finally:
-        proxy.close()
+        if proxy is not None:
+            proxy.close()
 
-    failures = [r for r in proxy.records if r["status"] != 200 or "error" in r]
+    records = proxy.records if proxy is not None else []
+    failures = [r for r in records if r["status"] != 200 or "error" in r]
     if failures:
         raise ValueError(f"{len(failures)} upstream RPC requests failed")
-    metrics["rpc_retries"] = sum(r.get("retries", 0) for r in proxy.records)
+    metrics["rpc_retries"] = sum(r.get("retries", 0) for r in records) if proxy else None
     metrics.setdefault("test_ns", None)
     metrics.setdefault("test_peak_rss_bytes", None)
     metrics.setdefault("fork_wait_ns", None)

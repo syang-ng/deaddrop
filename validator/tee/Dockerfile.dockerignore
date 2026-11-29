@@ -10,8 +10,8 @@
 !tee/case_workload.py
 !tee/cases.json
 !tee/cases
-!tee/cases/paper_koth
-!tee/cases/paper_koth/*.sol
+!tee/cases/*
+!tee/cases/*/*.sol
 !tee/case_project
 !tee/case_project/foundry.toml
 !tee/mock_quote.py

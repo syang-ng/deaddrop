@@ -17,9 +17,10 @@ CASE_METRICS = METRICS + (
     "checkpoint_ns", "prepare_ns", "compile_ns", "compile_peak_rss_bytes", "test_ns",
     "test_peak_rss_bytes", "fork_wait_ns", "rpc_requests", "rpc_response_bytes", "rpc_retries",
     "workload_peak_rss_bytes")
-# Absent when the report does not compile, or when cgroup v2 counters are unavailable.
+# Null when the report does not compile, the case does not fork, or cgroup v2
+# counters are unavailable.
 OPTIONAL = {"cgroup_start_bytes", "cgroup_lifetime_peak_bytes", "test_ns", "test_peak_rss_bytes",
-            "fork_wait_ns", "rpc_requests", "rpc_response_bytes"}
+            "fork_wait_ns", "rpc_requests", "rpc_response_bytes", "checkpoint_ns", "rpc_retries"}
 
 
 def request_bundle(endpoint, nonce, case=None, variant=None, token=None):
