@@ -1,0 +1,15 @@
+{
+  "name": "templedao_stax_access_control",
+  "title": "STAX-style migration authorization regression",
+  "source": "Synthetic staking ledger on a local Anvil chain",
+  "class": "access control",
+  "mode": "forge",
+  "chain_id": 31337,
+  "block": 0,
+  "target": "0x0000000000000000000000000000000000000000",
+  "target_note": "The condition deploys its own staking ledger in setUp and does not use an on-chain target address.",
+  "condition": "cond.sol",
+  "variants": {
+    "benign": {"file": "benign.sol", "kind": "benign", "expect": "reject"}
+  }
+}

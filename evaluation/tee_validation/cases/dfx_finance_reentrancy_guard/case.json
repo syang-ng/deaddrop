@@ -1,0 +1,15 @@
+{
+  "name": "dfx_finance_reentrancy_guard",
+  "title": "DFX-style deposit reentrancy guard regression",
+  "source": "Synthetic deposit ledger on a local Anvil chain",
+  "class": "reentrancy",
+  "mode": "forge",
+  "chain_id": 31337,
+  "block": 0,
+  "target": "0x0000000000000000000000000000000000000000",
+  "target_note": "The condition deploys its own deposit ledger in setUp.",
+  "condition": "cond.sol",
+  "variants": {
+    "benign": {"file": "benign.sol", "kind": "benign", "expect": "reject"}
+  }
+}
