@@ -1,0 +1,15 @@
+{
+  "name": "euler_finance_collateral_floor",
+  "title": "Euler-style reserve allocation collateral floor regression",
+  "source": "Synthetic collateral ledger on a local Anvil chain",
+  "class": "collateralization invariant",
+  "mode": "forge",
+  "chain_id": 31337,
+  "block": 0,
+  "target": "0x0000000000000000000000000000000000000000",
+  "target_note": "The condition deploys its own collateral ledger in setUp.",
+  "condition": "cond.sol",
+  "variants": {
+    "benign": {"file": "benign.sol", "kind": "benign", "expect": "reject"}
+  }
+}
