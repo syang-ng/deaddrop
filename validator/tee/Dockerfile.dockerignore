@@ -7,6 +7,13 @@
 !tee/protocol.py
 !tee/guest.py
 !tee/workload.py
+!tee/case_workload.py
+!tee/cases.json
+!tee/cases
+!tee/cases/paper_koth
+!tee/cases/paper_koth/*.sol
+!tee/case_project
+!tee/case_project/foundry.toml
 !tee/mock_quote.py
 !tee/experiment.json
 !tee/build-assets.sha256

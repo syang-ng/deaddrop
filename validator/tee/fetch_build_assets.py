@@ -1,4 +1,4 @@
-"""Fetch and verify the three Linux/AMD64 inputs for the named build context."""
+"""Fetch and verify the pinned build inputs for the named build context."""
 
 import argparse
 import hashlib
@@ -18,6 +18,9 @@ SOURCES = {
                   "age-v1.3.1-linux-amd64.tar.gz",
     "solc": "https://raw.githubusercontent.com/ethereum/solc-bin/gh-pages/linux-amd64/"
             "solc-linux-amd64-v0.8.28+commit.7893614a",
+    # forge-std v1.9.7, pinned by commit.
+    "forge-std.tar.gz": "https://github.com/foundry-rs/forge-std/archive/"
+                        "77041d2ce690e692d6e03cc812b57d1ddaa4d505.tar.gz",
 }
 
 

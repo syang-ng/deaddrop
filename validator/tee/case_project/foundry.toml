@@ -1,0 +1,14 @@
+# Forge project for one (condition, report) pair. The guest links the pinned
+# forge-std into lib/ and sets FOUNDRY_SOLC to the pinned solc, so nothing is
+# fetched at validation time. Each run uses a fresh HOME and disables storage
+# caching, so every fork starts cold.
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+libs = ["lib"]
+remappings = ["forge-std/=lib/forge-std/src/"]
+offline = true
+optimizer = false
+evm_version = "cancun"
+no_storage_caching = true

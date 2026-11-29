@@ -1,0 +1,38 @@
+{
+  "suite": "deaddrop-cases-v1",
+  "forge_std": {
+    "tag": "v1.9.7",
+    "commit": "77041d2ce690e692d6e03cc812b57d1ddaa4d505"
+  },
+  "project_sha256": {
+    "foundry.toml": "fc639a9f0c689d60dbc50c795981e069c74cd32f448a5e7713fe77882a8bc87e"
+  },
+  "cases": {
+    "paper_koth": {
+      "title": "Paper Section 5.3: King-of-the-Hill liveness, Forge condition",
+      "condition": "cond.sol",
+      "target": "0x5615dEB798BB3E4dFa0139dFa1b3D433Cc23b72f",
+      "blockchain": {
+        "chain_id": 1,
+        "block_number": 23555153,
+        "block_hash": "0x14f3df7fe813b44a4df6a1e6a89c722a05924a64152f18b21c1bfe32b8af75a6",
+        "state_root": "0x725acc8480ef0dc08d36e6782d78060f4fd88977a45e60b67ac2b9fd1b4dacfb"
+      },
+      "files_sha256": {
+        "cond.sol": "1a7f5382a9604fc5ee4ae69ffad084df182fbed4851419bd3a35734150877e1c",
+        "report.sol": "26df9f495049eab02baf0057d43c073f31bb1b44e46b1cb4a869b590e7e87de8",
+        "benign.sol": "b94a09801a216760596952ddf3ec2325450cfab6f93574e6543b03f8ce6dee7e",
+        "invalid_revert.sol": "631e550bc1976691dbeed3e74b297ad869677e0d5a6d279ae9a96b8ada20a8f7",
+        "invalid_cheat.sol": "c280224b09e1268b556dd3647f3b25b03ad9050daf8c39067d3c3ce814077758",
+        "invalid_compile.sol": "b3e81ade6d6033e88025244de35cf6e1f35a63818c4d552c15c8b6aa49545384"
+      },
+      "variants": {
+        "exploit": {"report": "report.sol", "expect": "accept"},
+        "benign": {"report": "benign.sol", "expect": "reject"},
+        "invalid_revert": {"report": "invalid_revert.sol", "expect": "reject"},
+        "invalid_cheat": {"report": "invalid_cheat.sol", "expect": "reject"},
+        "invalid_compile": {"report": "invalid_compile.sol", "expect": "reject"}
+      }
+    }
+  }
+}

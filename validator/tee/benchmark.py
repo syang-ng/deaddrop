@@ -7,30 +7,42 @@ import time
 from pathlib import Path
 from urllib.request import Request, urlopen
 
-from protocol import BUNDLE_LIMIT, canonical, experiment, parse_json, require_recipient
+from protocol import (BUNDLE_LIMIT, canonical, case_variant, cases, experiment, parse_json,
+                      require_recipient)
 from verify import load_policy, verify_bundle
 
 METRICS = ("validation_ns", "peak_child_rss_bytes", "cgroup_start_bytes",
            "cgroup_lifetime_peak_bytes", "quote_generation_ns")
+CASE_METRICS = METRICS + (
+    "checkpoint_ns", "prepare_ns", "compile_ns", "compile_peak_rss_bytes", "test_ns",
+    "test_peak_rss_bytes", "fork_wait_ns", "rpc_requests", "rpc_response_bytes", "rpc_retries",
+    "workload_peak_rss_bytes")
+# Absent when the report does not compile, or when cgroup v2 counters are unavailable.
+OPTIONAL = {"cgroup_start_bytes", "cgroup_lifetime_peak_bytes", "test_ns", "test_peak_rss_bytes",
+            "fork_wait_ns", "rpc_requests", "rpc_response_bytes"}
 
 
-def request_bundle(endpoint, nonce):
-    request = Request(endpoint.rstrip("/") + "/validate", canonical({"nonce": nonce}),
-                      {"Content-Type": "application/json"})
-    with urlopen(request, timeout=70) as response:
+def request_bundle(endpoint, nonce, case=None, variant=None, token=None):
+    body = {"nonce": nonce} if case is None else {"nonce": nonce, "case": case, "variant": variant}
+    headers = {"Content-Type": "application/json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(endpoint.rstrip("/") + "/validate", canonical(body), headers)
+    with urlopen(request, timeout=900) as response:
         data = response.read(BUNDLE_LIMIT + 1)
     if len(data) > BUNDLE_LIMIT:
         raise ValueError("evidence bundle too large")
     return parse_json(data)
 
 
-def read_metrics(bundle):
+def read_metrics(bundle, case=None):
     metrics = bundle["metrics"]
-    if set(metrics) != set(METRICS):
+    expected = METRICS if case is None else CASE_METRICS
+    if set(metrics) != set(expected):
         raise ValueError("unexpected guest metric fields")
-    for name in METRICS:
+    for name in expected:
         value = metrics[name]
-        if name.startswith("cgroup_") and value is None:
+        if name in OPTIONAL and value is None:
             continue
         if type(value) is not int or value < 0:
             raise ValueError(f"invalid metric value for {name}")
@@ -48,34 +60,61 @@ def main():
     parser.add_argument("--warmups", type=int, default=defaults["warmups"])
     parser.add_argument("--runs", type=int, default=defaults["runs"])
     parser.add_argument("--bundle-dir", type=Path)
+    parser.add_argument("--case", help="a built-in case from cases.json; omit for the fixture")
+    parser.add_argument("--variant", action="append",
+                        help="a variant of --case (repeatable); default: all variants")
+    parser.add_argument("--token-file", type=Path,
+                        help="file holding the bearer token the TDX server requires")
+    parser.add_argument("--inspect", action="store_true",
+                        help="TDX only: verify DCAP and the binding and report the measurements "
+                             "instead of checking --policy")
     args = parser.parse_args()
     if args.runs <= 0 or args.warmups < 0:
         parser.error("runs must be positive and warmups non-negative")
-    if args.mode == "tdx" and args.policy is None:
-        parser.error("--policy is required in TDX mode")
-    if args.mode == "mock" and (args.policy or args.collateral):
-        parser.error("TDX policy and collateral apply only to TDX mode")
+    if args.mode == "tdx" and args.policy is None and not args.inspect:
+        parser.error("--policy (or --inspect) is required in TDX mode")
+    if args.mode == "mock" and (args.policy or args.collateral or args.inspect):
+        parser.error("TDX policy, collateral and inspection apply only to TDX mode")
+    if args.inspect and args.policy:
+        parser.error("--inspect replaces --policy")
+    if args.variant and args.case is None:
+        parser.error("--variant requires --case")
     require_recipient(args.recipient)
     policy = load_policy(args.policy) if args.policy else None
+    token = args.token_file.read_text().strip() if args.token_file else None
+    variants = [None]
+    if args.case is not None:
+        suite = cases()[0]
+        variants = args.variant or list(suite["cases"].get(args.case, {}).get("variants", ()))
+        for variant in variants:
+            case_variant(suite, args.case, variant)
     if args.bundle_dir:
         args.bundle_dir.mkdir(parents=True, exist_ok=True)
 
-    for index in range(-args.warmups, args.runs):
-        nonce = secrets.token_hex(32)
-        started = time.perf_counter_ns()
-        bundle = request_bundle(args.endpoint, nonce)
-        response_ns = time.perf_counter_ns() - started
-        verified = verify_bundle(bundle, nonce, args.recipient, args.mode, policy, args.collateral)
-        metrics = read_metrics(bundle)
-        if index < 0:
-            continue
-        if args.bundle_dir:
-            with (args.bundle_dir / f"{nonce}.json").open("xb") as stream:
-                stream.write(canonical(bundle) + b"\n")
-        row = {"trial": index + 1, "nonce": nonce, "mode": args.mode, "response_ns": response_ns,
-               "experiment_sha256": bundle["manifest"]["experiment_sha256"],
-               **metrics, **verified}
-        print(canonical(row).decode(), flush=True)
+    for variant in variants:
+        expect = (None if variant is None else
+                  cases()[0]["cases"][args.case]["variants"][variant]["expect"])
+        for index in range(-args.warmups, args.runs):
+            nonce = secrets.token_hex(32)
+            started = time.perf_counter_ns()
+            bundle = request_bundle(args.endpoint, nonce, args.case, variant, token)
+            response_ns = time.perf_counter_ns() - started
+            verified = verify_bundle(bundle, nonce, args.recipient, args.mode, policy,
+                                     args.collateral, args.case, variant, args.inspect)
+            metrics = read_metrics(bundle, args.case)
+            if index < 0:
+                continue
+            if args.bundle_dir:
+                with (args.bundle_dir / f"{nonce}.json").open("xb") as stream:
+                    stream.write(canonical(bundle) + b"\n")
+            row = {"trial": index + 1, "nonce": nonce, "mode": args.mode,
+                   "response_ns": response_ns,
+                   "experiment_sha256": bundle["manifest"]["experiment_sha256"],
+                   **metrics, **verified}
+            if variant is not None:
+                row.update(case=args.case, variant=variant, expect=expect,
+                           correct=verified["verdict"] == expect)
+            print(canonical(row).decode(), flush=True)
 
 
 if __name__ == "__main__":

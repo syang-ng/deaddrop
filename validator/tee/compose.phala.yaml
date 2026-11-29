@@ -3,10 +3,13 @@ services:
     image: "${DEADDROP_IMAGE:?use a registry reference with a sha256 digest}"
     platform: linux/amd64
     cpus: 2
-    mem_limit: 1g
+    mem_limit: 3g
     command: ["serve", "--mode", "tdx"]
     environment:
       DEADDROP_RECIPIENT: "${DEADDROP_RECIPIENT:?set a native age X25519 recipient}"
+      # Supplied as Phala encrypted environment variables, not in this file.
+      DEADDROP_RPC_URL: "${DEADDROP_RPC_URL}"
+      DEADDROP_ACCESS_TOKEN: "${DEADDROP_ACCESS_TOKEN}"
     ports:
       - "8080:8080"
     volumes:

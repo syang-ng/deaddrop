@@ -6,10 +6,14 @@ COPY Cargo.toml Cargo.lock ./
 COPY src/main.rs src/main.rs
 RUN --network=none cargo build --locked --offline --release --no-default-features
 
-COPY --from=assets foundry.tar.gz age.tar.gz solc /build/assets/
+COPY --from=assets foundry.tar.gz age.tar.gz solc forge-std.tar.gz /build/assets/
 COPY tee/build-assets.sha256 /build/assets/
 RUN --network=none (cd assets && sha256sum -c build-assets.sha256) \
-    && mkdir /tools \
+    && mkdir /tools /forge-std \
+    && tar -xzf assets/forge-std.tar.gz -C /forge-std --strip-components=1 \
+       forge-std-77041d2ce690e692d6e03cc812b57d1ddaa4d505/src \
+       forge-std-77041d2ce690e692d6e03cc812b57d1ddaa4d505/LICENSE-APACHE \
+       forge-std-77041d2ce690e692d6e03cc812b57d1ddaa4d505/LICENSE-MIT \
     && tar -xzf assets/foundry.tar.gz -C /tools forge anvil \
     && tar -xzf assets/age.tar.gz -C /tools --strip-components=1 age/age \
     && install -m 0755 assets/solc /tools/solc \
@@ -19,8 +23,12 @@ FROM ${PYTHON_BASE} AS common
 ENV HOME=/tmp PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 RAYON_NUM_THREADS=1
 WORKDIR /app
 COPY --from=build /tools/ /usr/local/bin/
-COPY tee/protocol.py tee/guest.py tee/workload.py tee/experiment.json ./
+COPY --from=build /forge-std/ /opt/forge-std/
+COPY tee/protocol.py tee/guest.py tee/workload.py tee/case_workload.py tee/experiment.json \
+     tee/cases.json ./
 COPY tee/fixture/ ./fixture/
+COPY tee/case_project/ ./case_project/
+COPY tee/cases/ ./cases/
 ENTRYPOINT ["python3", "/app/guest.py"]
 
 FROM common AS local

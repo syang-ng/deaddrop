@@ -1,6 +1,7 @@
 """Issue one evidence bundle for each completed validation run."""
 
 import argparse
+import hmac
 import http.client
 import os
 import signal
@@ -11,10 +12,12 @@ import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from protocol import (BUNDLE_LIMIT, ROOT, canonical, experiment, manifest, pack_ciphertext,
-                      parse_json, report_data, require_hex, require_recipient)
+from protocol import (BUNDLE_LIMIT, ROOT, canonical, case_manifest, case_variant, cases,
+                      experiment, manifest, pack_ciphertext, parse_json, report_data, require_hex,
+                      require_recipient)
 
 DSTACK_SOCKET = "/var/run/dstack.sock"
+REQUEST_LIMIT = 512
 
 
 class DstackConnection(http.client.HTTPConnection):
@@ -46,7 +49,10 @@ def tdx_quote(data):
     # This is a transport check. The external verifier checks the signed report data.
     if result.get("report_data", data.hex()) != data.hex():
         raise ValueError("dstack report data echo differs from the request")
-    return quote
+    event_log = result.get("event_log")
+    if event_log is not None and not isinstance(event_log, str):
+        raise ValueError("dstack returned an invalid event log")
+    return quote, event_log
 
 
 def cgroup_memory(field):
@@ -56,12 +62,12 @@ def cgroup_memory(field):
         return None
 
 
-def run_workload():
-    with subprocess.Popen([sys.executable, str(ROOT / "workload.py")],
+def run_workload(args=("workload.py",), timeout=45):
+    with subprocess.Popen([sys.executable, str(ROOT / args[0]), *args[1:]],
                           stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                           start_new_session=True) as process:
         try:
-            stdout, stderr = process.communicate(timeout=45)
+            stdout, stderr = process.communicate(timeout=timeout)
         except subprocess.TimeoutExpired:
             os.killpg(process.pid, signal.SIGKILL)
             process.communicate()
@@ -69,6 +75,25 @@ def run_workload():
     if process.returncode:
         raise ValueError(stderr.decode("utf-8", errors="replace").strip())
     return parse_json(stdout)
+
+
+def encrypt(recipient, plaintext):
+    return subprocess.run(["age", "--encrypt", "--recipient", recipient], input=plaintext,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                          timeout=5, check=True).stdout
+
+
+def attest(mode, statement):
+    data = report_data(statement)
+    started = time.perf_counter_ns()
+    if mode == "tdx":
+        quote, event_log = tdx_quote(data)
+    elif mode == "mock":
+        from mock_quote import mock_quote
+        quote, event_log = mock_quote(data), None
+    else:
+        raise ValueError("unknown attestation mode")
+    return quote, event_log, time.perf_counter_ns() - started
 
 
 def validation_bundle(nonce, recipient, mode):
@@ -83,28 +108,52 @@ def validation_bundle(nonce, recipient, mode):
     verdict = "pass" if outcome["forge_result"]["status"] == "Success" else "fail"
     statement = manifest(mode, nonce, recipient, config, config_hash, verdict, b"")
     del statement["ciphertext_sha256"]
-    plaintext = canonical({"validation": statement, "observations": outcome})
-    ciphertext = subprocess.run(["age", "--encrypt", "--recipient", recipient], input=plaintext,
-                                stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                timeout=5, check=True).stdout
+    ciphertext = encrypt(recipient, canonical({"validation": statement, "observations": outcome}))
     statement = manifest(mode, nonce, recipient, config, config_hash, verdict, ciphertext)
-    data = report_data(statement)
-    started = time.perf_counter_ns()
-    if mode == "tdx":
-        quote = tdx_quote(data)
-    elif mode == "mock":
-        from mock_quote import mock_quote
-        quote = mock_quote(data)
-    else:
-        raise ValueError("unknown attestation mode")
-    quote_generation_ns = time.perf_counter_ns() - started
+    quote, event_log, quote_generation_ns = attest(mode, statement)
     return {
         "manifest": statement,
         "ciphertext_b64": pack_ciphertext(ciphertext),
         "quote_hex": quote.hex(),
+        "event_log": event_log,
         "metrics": {
             "validation_ns": validation_ns,
             "peak_child_rss_bytes": outcome["peak_child_rss_bytes"],
+            "cgroup_start_bytes": memory_at_start,
+            "cgroup_lifetime_peak_bytes": memory_high_water,
+            "quote_generation_ns": quote_generation_ns,
+        },
+    }
+
+
+def case_bundle(nonce, recipient, mode, case, variant):
+    require_hex(nonce, 32, "nonce")
+    require_recipient(recipient)
+    suite, suite_hash = cases()
+    case_variant(suite, case, variant)
+    memory_at_start = cgroup_memory("memory.current")
+    started = time.perf_counter_ns()
+    outcome = run_workload(("case_workload.py", case, variant), timeout=900)
+    validation_ns = time.perf_counter_ns() - started
+    memory_high_water = cgroup_memory("memory.peak")
+    verdict = outcome["verdict"]
+    if verdict not in ("accept", "reject"):
+        raise ValueError("invalid case verdict")
+    statement = case_manifest(mode, nonce, recipient, suite, suite_hash, case, variant, verdict, b"")
+    del statement["ciphertext_sha256"]
+    ciphertext = encrypt(recipient, canonical({"validation": statement,
+                                               "transcript": outcome["transcript"]}))
+    statement = case_manifest(mode, nonce, recipient, suite, suite_hash, case, variant, verdict,
+                              ciphertext)
+    quote, event_log, quote_generation_ns = attest(mode, statement)
+    return {
+        "manifest": statement,
+        "ciphertext_b64": pack_ciphertext(ciphertext),
+        "quote_hex": quote.hex(),
+        "event_log": event_log,
+        "metrics": {
+            **outcome["metrics"],
+            "validation_ns": validation_ns,
             "cgroup_start_bytes": memory_at_start,
             "cgroup_lifetime_peak_bytes": memory_high_water,
             "quote_generation_ns": quote_generation_ns,
@@ -130,22 +179,36 @@ class RequestHandler(BaseHTTPRequestHandler):
         if self.path != "/validate":
             self.reply(404, {"error": "unknown endpoint"})
             return
+        token = self.server.token
+        if token is not None:
+            supplied = self.headers.get("Authorization", "")
+            if not hmac.compare_digest(supplied.encode(), f"Bearer {token}".encode()):
+                self.reply(401, {"error": "unauthorized"})
+                return
         try:
             lengths = self.headers.get_all("Content-Length", [])
             if (len(lengths) != 1 or len(lengths[0]) > 3 or not lengths[0].isascii()
-                    or not lengths[0].isdecimal() or not 1 <= int(lengths[0]) <= 128
+                    or not lengths[0].isdecimal() or not 1 <= int(lengths[0]) <= REQUEST_LIMIT
                     or self.headers.get("Transfer-Encoding")):
                 raise ValueError("invalid request length")
             payload = parse_json(self.rfile.read(int(lengths[0])))
-            if not isinstance(payload, dict) or set(payload) != {"nonce"}:
-                raise ValueError("expected a nonce")
+            if not isinstance(payload, dict) or set(payload) not in ({"nonce"},
+                                                                     {"nonce", "case", "variant"}):
+                raise ValueError("expected a nonce, and optionally a case and variant")
             require_hex(payload["nonce"], 32, "nonce")
+            if "case" in payload:
+                case_variant(cases()[0], payload["case"], payload["variant"])
         except (OSError, ValueError):
             self.reply(400, {"error": "invalid validation request"})
             return
 
         try:
-            result = validation_bundle(payload["nonce"], self.server.recipient, self.server.mode)
+            if "case" in payload:
+                result = case_bundle(payload["nonce"], self.server.recipient, self.server.mode,
+                                     payload["case"], payload["variant"])
+            else:
+                result = validation_bundle(payload["nonce"], self.server.recipient,
+                                           self.server.mode)
         except (OSError, ValueError, KeyError, subprocess.SubprocessError, http.client.HTTPException) as error:
             self.log_error("validation failed: %s", error)
             self.reply(503, {"error": "validation unavailable"})
@@ -159,6 +222,8 @@ def main():
     parser.add_argument("--mode", required=True, choices=("mock", "tdx"))
     parser.add_argument("--recipient", default=os.getenv("DEADDROP_RECIPIENT"))
     parser.add_argument("--nonce")
+    parser.add_argument("--case")
+    parser.add_argument("--variant")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8080)
     args = parser.parse_args()
@@ -166,14 +231,28 @@ def main():
     if args.mode == "mock":
         # The mock module is shipped exclusively in the local image.
         import mock_quote  # noqa: F401
+    if (args.case is None) != (args.variant is None):
+        parser.error("--case and --variant go together")
     if args.action == "run":
-        print(canonical(validation_bundle(args.nonce, recipient, args.mode)).decode())
+        if args.case is not None:
+            bundle = case_bundle(args.nonce, recipient, args.mode, args.case, args.variant)
+        else:
+            bundle = validation_bundle(args.nonce, recipient, args.mode)
+        print(canonical(bundle).decode())
     else:
-        if args.nonce is not None:
-            parser.error("--nonce applies only to run")
+        if args.nonce is not None or args.case is not None:
+            parser.error("--nonce, --case and --variant apply only to run")
+        # Phala exposes the service on a public gateway URL, so the TDX server
+        # requires a bearer token supplied as an encrypted environment variable.
+        token = os.getenv("DEADDROP_ACCESS_TOKEN", "").strip() or None
+        if token is not None and (len(token) < 32 or not token.isascii() or not token.isalnum()):
+            parser.error("DEADDROP_ACCESS_TOKEN must be at least 32 ASCII letters or digits")
+        if args.mode == "tdx" and token is None:
+            parser.error("the TDX server requires DEADDROP_ACCESS_TOKEN")
         with HTTPServer((args.host, args.port), RequestHandler) as server:
             server.recipient = recipient
             server.mode = args.mode
+            server.token = token
             server.serve_forever()
 
 

@@ -66,6 +66,40 @@ def manifest(mode, nonce, recipient, config, config_hash, verdict, ciphertext):
     }
 
 
+def cases():
+    data = (ROOT / "cases.json").read_bytes()
+    return parse_json(data), sha256(data)
+
+
+def case_variant(suite, case, variant):
+    """Return the case entry and the report file of a built-in variant."""
+    entry = suite["cases"].get(case) if isinstance(case, str) else None
+    if entry is None or not isinstance(variant, str) or variant not in entry["variants"]:
+        raise ValueError("unknown case or variant")
+    return entry, entry["variants"][variant]["report"]
+
+
+def case_manifest(mode, nonce, recipient, suite, suite_hash, case, variant, verdict, ciphertext):
+    entry, report = case_variant(suite, case, variant)
+    return {
+        "schema": SCHEMA,
+        "mode": mode,
+        "nonce": nonce,
+        "recipient_sha256": sha256(recipient.encode("ascii")),
+        "experiment_sha256": suite_hash,
+        "case": case,
+        "variant": variant,
+        "inputs_sha256": {
+            "condition": entry["files_sha256"][entry["condition"]],
+            "report": entry["files_sha256"][report],
+            "project": suite["project_sha256"]["foundry.toml"],
+        },
+        "blockchain": entry["blockchain"],
+        "verdict": verdict,
+        "ciphertext_sha256": sha256(ciphertext),
+    }
+
+
 def report_data(statement):
     return hashlib.sha512(DOMAIN + canonical(statement)).digest()
 
