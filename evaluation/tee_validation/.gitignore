@@ -1,0 +1,4 @@
+# Pinned toolchain checkouts, Foundry caches, per-run Forge projects, keys and builds.
+work/
+packager/target/
+__pycache__/
