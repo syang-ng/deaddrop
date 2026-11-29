@@ -2,6 +2,8 @@
 
 The experiment runs the Rust validator with Forge against a fixed Anvil chain, encrypts the validation transcript to an age X25519 recipient, and requests a TDX quote over the result. The workload reads a synthetic storage slot at historical block 1 after advancing to block 2. The deployment image contains this fixture, Anvil, Forge, Solidity, age, and the guest runner. The external benchmark issues challenges and verifies evidence. The legacy validator remains available through its existing Cargo entry point.
 
+The image also contains built-in vulnerability cases (`cases.json`, `cases/`). A case request validates a receiver's condition against a submitter's report with Forge on forked Ethereum state, using the verdict rule of `deadbug/submitter/src/run_test.sh`: a failing test means the condition is violated and the report is accepted. `case_workload.py` documents the differences from that script. Cases with mode `tx` instead replay the report's transaction on an Anvil fork and check the asset-security invariant of `deadbug/submitter/src/main.rs` (`run_tx` in `case_workload.py`). Cases whose `blockchain` is null run in Forge's local EVM without a fork. The archive RPC URL comes from `DEADDROP_RPC_URL`. Forge reaches the archive node only through a loopback proxy that times each upstream request. Before running, the guest checks the pinned block number, hash and state root. An upstream failure, a toolchain error, or Forge output that is not JSON produces no verdict.
+
 ## Build and test locally
 
 Run these commands from the repository root using Python 3.12, Docker with Buildx, and age 1.3.1 on the relying party machine. Keep the age identity off the CVM. `DEADDROP_RECIPIENT` is the public key.
@@ -50,15 +52,32 @@ python3 validator/tee/render_compose.py \
 docker compose -f deaddrop.phala.yaml config --quiet
 ```
 
-When ready to deploy, select an Intel TDX CPU CVM on Phala and upload the rendered YAML. The reference guest release is production dstack OS 0.6.0, which retains the frozen v0.5.11 `POST /GetQuote` API on `/var/run/dstack.sock`. Record the exact Phala guest release and OS image hash from the approved deployment configuration. Both Compose files cap the validator at 2 CPUs and 3 GiB of memory, leaving about 1 GB of a 4 GB `tdx.medium` CVM for the guest OS. Hold the CVM allocation constant across runs and record the region, instance type, guest release, and resource limits. The container needs access to the Unix socket and writable temporary space. The only HTTP request input is a 32-byte nonce. Use a private endpoint or controlled access window for timing runs because each request consumes compute.
+When ready to deploy, select an Intel TDX CPU CVM on Phala and upload the rendered YAML. The reference guest release is production dstack OS 0.6.5 (OS image hash `4771a29e03e93f0e2d5e37174cd8bb1112942c9689deb36b16c5df9e183d8623`), which retains the frozen v0.5.11 `POST /GetQuote` API on `/var/run/dstack.sock`. Record the exact Phala guest release and OS image hash from the approved deployment configuration. Both Compose files cap the validator at 2 CPUs and 3 GiB of memory, leaving about 1 GB of a 4 GB `tdx.medium` CVM for the guest OS. Hold the CVM allocation constant across runs and record the region, instance type, guest release, and resource limits. The container needs access to the Unix socket and writable temporary space. The only HTTP request input is a 32-byte nonce. Use a private endpoint or controlled access window for timing runs because each request consumes compute.
+
+Case requests need `DEADDROP_RPC_URL` and `DEADDROP_ACCESS_TOKEN`, an alphanumeric bearer token of at least 32 characters. Phala serves the CVM on a public gateway URL, so the TDX server refuses to start without the token. Supply both as Phala encrypted environment variables, keep logs private, and leave out the default pre-launch script so that only the rendered Compose file is measured:
+
+```sh
+phala deploy -n deaddrop -c deaddrop.phala.yaml -t tdx.medium --image dstack-0.6.5 \
+  -e phala.env --no-public-logs --no-public-sysinfo --no-pre-launch-script --wait
+```
 
 - [Phala Cloud deployment workflow](https://github.com/Phala-Network/phala-cloud)
-- [dstack 0.6.0 release and socket API compatibility](https://github.com/Dstack-TEE/dstack/releases)
+- [dstack releases and socket API compatibility](https://github.com/Dstack-TEE/dstack/releases)
 - [dstack GetQuote request format](https://github.com/Dstack-TEE/dstack/blob/next/sdk/curl/api.md)
 
 ## Verify on a separate machine
 
-Install the pinned wheel in an external Python environment. Maintain a JSON policy with exactly `mr_td`, `rt_mr0`, `rt_mr1`, `rt_mr2`, and `rt_mr3`. Each field is 48 bytes of lowercase hex with no prefix. Obtain the expected measurements independently from the approved dstack guest build and deployment configuration. Approve the exact digest-pinned application Compose and its measured runtime configuration before accepting the RTMR3 reference. dstack measures instance-specific data into RTMR3, so a recreated CVM can require a new independently approved value. An RTMR3 copied from the quote under review supplies no independent identity check.
+Install the pinned wheel in an external Python environment. Maintain a JSON policy with `mr_td`, `rt_mr0`, `rt_mr1` and `rt_mr2`, plus either `rt_mr3` or `compose_hash`. Each register is 48 bytes of lowercase hex with no prefix. With `compose_hash` (32 bytes), the verifier replays RTMR3 from the dstack event log carried in the bundle, recomputes each dstack event digest, and requires exactly one `compose-hash` event with that value. This survives a recreated CVM, whose instance ID changes RTMR3.
+
+`policy.py` derives MRTD, RTMR1 and RTMR2 from the unpacked dstack OS image release, after checking it against the OS image hash. It derives `compose_hash` from the deployed app-compose JSON after checking that it embeds the rendered Compose file. It does not reproduce RTMR0, which covers the TD HOB and QEMU's ACPI tables for the VM shape. Supply RTMR0 from an independent computation such as `dstack-mr` and record its source. To bootstrap, `--inspect` verifies DCAP and the binding and prints the measurements and replayed RTMR3 events instead of checking a policy.
+
+```sh
+python3 validator/tee/policy.py --image-dir dstack-0.6.5 \
+  --os-image-hash "$OS_IMAGE_HASH" --add-pages two-pass \
+  --app-compose app-compose.json --compose deaddrop.phala.yaml \
+  --rt-mr0 "$RTMR0" --rt-mr0-source "dstack-mr measure ..." > trusted-measurements.json
+```
+ Obtain the expected measurements independently from the approved dstack guest build and deployment configuration. Approve the exact digest-pinned application Compose and its measured runtime configuration before accepting the RTMR3 reference. dstack measures instance-specific data into RTMR3, so a recreated CVM can require a new independently approved value. An RTMR3 copied from the quote under review supplies no independent identity check.
 
 The following command generates a fresh nonce per request, enforces verification, and saves evidence and metrics. The benchmark defaults to two warmups and ten measured trials as pinned in `experiment.json`. Record any run count overrides with the output.
 
@@ -72,7 +91,9 @@ python3 -m venv .deaddrop-verifier
   --bundle-dir evidence-tdx > tdx.jsonl
 ```
 
-For one saved bundle, supply the nonce retained from your original challenge and the intended recipient. Verification checks the result before extracting the age file. Decryption requires the corresponding private identity.
+For built-in cases, pass `--case NAME` and optionally repeat `--variant NAME` (all variants by default), and `--token-file` with the bearer token. Each row then records the expected and observed verdicts.
+
+For one saved bundle, supply the nonce retained from your original challenge and the intended recipient (and `--case`/`--variant` for a case bundle). Verification checks the result before extracting the age file. Decryption requires the corresponding private identity.
 
 ```sh
 .deaddrop-verifier/bin/python validator/tee/verify.py "$BUNDLE" \

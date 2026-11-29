@@ -5,6 +5,7 @@ import secrets
 import sys
 import time
 from pathlib import Path
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from protocol import (BUNDLE_LIMIT, canonical, case_variant, cases, experiment, parse_json,
@@ -69,6 +70,9 @@ def main():
                         help="a variant of --case (repeatable); default: all variants")
     parser.add_argument("--token-file", type=Path,
                         help="file holding the bearer token the TDX server requires")
+    parser.add_argument("--retries", type=int, default=0,
+                        help="per variant, how many HTTP 503 refusals to log to stderr and "
+                             "retry with a fresh nonce before giving up")
     parser.add_argument("--inspect", action="store_true",
                         help="TDX only: verify DCAP and the binding and report the measurements "
                              "instead of checking --policy")
@@ -98,20 +102,36 @@ def main():
     for variant in variants:
         expect = (None if variant is None else
                   cases()[0]["cases"][args.case]["variants"][variant]["expect"])
-        for index in range(-args.warmups, args.runs):
+        index, refusals = -args.warmups, 0
+        while index < args.runs:
             nonce = secrets.token_hex(32)
             started = time.perf_counter_ns()
-            bundle = request_bundle(args.endpoint, nonce, args.case, variant, token)
+            try:
+                bundle = request_bundle(args.endpoint, nonce, args.case, variant, token)
+            except HTTPError as error:
+                # The guest answers 503 when it cannot produce a verdict, for example
+                # after an upstream RPC failure. Record the refusal, then retry.
+                if error.code != 503 or refusals >= args.retries:
+                    raise
+                refusals += 1
+                print(canonical({"refused": True, "case": args.case, "variant": variant,
+                                 "trial": index + 1, "status": error.code,
+                                 "body": error.read(512).decode("utf-8", "replace"),
+                                 "elapsed_ns": time.perf_counter_ns() - started,
+                                 "unix_time": int(time.time())}).decode(),
+                      file=sys.stderr, flush=True)
+                continue
             response_ns = time.perf_counter_ns() - started
             verified = verify_bundle(bundle, nonce, args.recipient, args.mode, policy,
                                      args.collateral, args.case, variant, args.inspect)
             metrics = read_metrics(bundle, args.case)
-            if index < 0:
+            index += 1
+            if index <= 0:
                 continue
             if args.bundle_dir:
                 with (args.bundle_dir / f"{nonce}.json").open("xb") as stream:
                     stream.write(canonical(bundle) + b"\n")
-            row = {"trial": index + 1, "nonce": nonce, "mode": args.mode,
+            row = {"trial": index, "nonce": nonce, "mode": args.mode,
                    "response_ns": response_ns,
                    "experiment_sha256": bundle["manifest"]["experiment_sha256"],
                    **metrics, **verified}
