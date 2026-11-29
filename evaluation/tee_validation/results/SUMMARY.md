@@ -1,6 +1,6 @@
 # DeadDrop validation on Phala Intel TDX: all five cases (2026-11-29)
 
-**For reporting, use `phala_repeat10_2026-11-29/REPORT.md`.** It has mean ± std over 10 runs of every variant on one CVM. The medians of 3 runs below come from the earlier per-case runs.
+**For reporting, use `all_cases_10_runs/REPORT.md`.** It has mean ± std over 10 runs of every variant on one CVM. The medians of 3 runs below come from the earlier per-case runs.
 
 Every case ran inside a Phala Cloud `tdx.medium` CVM (2 vCPU, 4 GB, `dstack-0.6.5`, US-WEST-1). Every evidence bundle passed hardware verification:
 

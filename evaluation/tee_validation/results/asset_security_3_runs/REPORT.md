@@ -19,7 +19,7 @@ Anvil forks through the guest's measuring proxy, so it never sees the upstream U
 
 ## Environment
 
-The environment matches the King-of-the-Hill run (`../phala_koth_2026-11-29/REPORT.md`) except for the following:
+The environment matches the King-of-the-Hill run (`../koth_3_runs/REPORT.md`) except for the following:
 
 | Item | Value |
 |---|---|

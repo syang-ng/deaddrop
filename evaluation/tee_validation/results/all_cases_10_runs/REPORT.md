@@ -55,7 +55,7 @@ Every metric for every variant, including the invalid variants and each validati
 | DFX-style | benign | reject | reject ×10 ✓ |
 | Euler-style | benign | reject | reject ×10 ✓ |
 
-Verdicts were the same in all 10 runs of every variant. The two King-of-the-Hill false accepts are deterministic and come from DeadDrop's Forge verdict rule, under which any failing test counts as a violation (see `../phala_koth_2026-11-29/REPORT.md`).
+Verdicts were the same in all 10 runs of every variant. The two King-of-the-Hill false accepts are deterministic and come from DeadDrop's Forge verdict rule, under which any failing test counts as a violation (see `../koth_3_runs/REPORT.md`).
 
 ## Refused requests
 
