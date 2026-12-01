@@ -1,0 +1,4 @@
+rotating switching key precomputation: 117 s
+generating encrypted indices         : 510 s
+compression: 0 s
+RESULT {"tool":"omr","phase":"detect","n":131072,"setup_wall_s":1.660220,"setup_cpu_s":1.660123,"wall_s":628.810880,"cpu_s":861.958043,"maxrss_kb":28435320,"maxrss_after_setup_kb":833268,"digest_bytes":1048689,"relin_keys_expanded_bytes":142608208,"galois_keys_expanded_bytes":142870344}

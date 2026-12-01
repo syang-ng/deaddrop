@@ -1,0 +1,1 @@
+{"tool":"tagscan","phase":"receiver_scan","n":131072,"threads":1,"wall_s":8.144014,"cpu_s":8.143677,"us_per_entry_cpu":62.131,"load_s":0.004795,"maxrss_kb":7840,"download_bytes":6291456,"matches":[64872]}

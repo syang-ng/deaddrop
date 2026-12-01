@@ -1,0 +1,67 @@
+scheme,N,k,trial,threads,phase,wall_s,cpu_s,peak_rss_mib,bytes_up,bytes_down,correct,extra
+tagscan,32768,1,1,1,receiver_setup_keygen,3.5765e-05,4.5e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,32768,1,1,1,sender_report,8.1697e-05,8.16947021484375e-05,,48,,,mean over 32768 entries; board 1572864 B
+tagscan,32768,1,1,1,receiver_poll,2.082671,2.0826,2.7,,1572864,True,recovered [623]; 63.6 us/entry CPU
+tagscan,32768,1,1,70,receiver_poll,0.061832,3.777494,3.3,,1572864,True,recovered [623]; 115.3 us/entry CPU
+tagscan,32768,1,2,1,receiver_setup_keygen,2.7441e-05,3.6e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,32768,1,2,1,sender_report,8.2155e-05,8.215280151367188e-05,,48,,,mean over 32768 entries; board 1572864 B
+tagscan,32768,1,2,1,receiver_poll,2.037924,2.037862,2.7,,1572864,True,recovered [20647]; 62.2 us/entry CPU
+tagscan,32768,1,2,70,receiver_poll,0.061051,3.716184,3.3,,1572864,True,recovered [20647]; 113.4 us/entry CPU
+tagscan,32768,1,3,1,receiver_setup_keygen,3.308e-05,4.1e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,32768,1,3,1,sender_report,8.159399999999999e-05,8.158804321289063e-05,,48,,,mean over 32768 entries; board 1572864 B
+tagscan,32768,1,3,1,receiver_poll,2.030702,2.030593,2.7,,1572864,True,recovered [29665]; 62.0 us/entry CPU
+tagscan,32768,1,3,70,receiver_poll,0.062152,3.775649,3.3,,1572864,True,recovered [29665]; 115.2 us/entry CPU
+tagscan,131072,1,1,1,receiver_setup_keygen,3.4031e-05,4.2e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,131072,1,1,1,sender_report,8.115000000000001e-05,8.114563751220703e-05,,48,,,mean over 131072 entries; board 6291456 B
+tagscan,131072,1,1,1,receiver_poll,8.226417,8.225629,7.7,,6291456,True,recovered [106267]; 62.8 us/entry CPU
+tagscan,131072,1,1,70,receiver_poll,0.23447,15.249008,7.7,,6291456,True,recovered [106267]; 116.3 us/entry CPU
+tagscan,131072,1,2,1,receiver_setup_keygen,3.393e-05,4.3e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,131072,1,2,1,sender_report,8.123e-05,8.122557067871093e-05,,48,,,mean over 131072 entries; board 6291456 B
+tagscan,131072,1,2,1,receiver_poll,8.144014,8.143677,7.7,,6291456,True,recovered [64872]; 62.1 us/entry CPU
+tagscan,131072,1,2,70,receiver_poll,0.235208,15.187954,7.7,,6291456,True,recovered [64872]; 115.9 us/entry CPU
+tagscan,131072,1,3,1,receiver_setup_keygen,2.5058e-05,3.4e-05,1.6,0,0,,to senders: pk 32 B; nothing to the board
+tagscan,131072,1,3,1,sender_report,8.1504e-05,8.149874114990234e-05,,48,,,mean over 131072 entries; board 6291456 B
+tagscan,131072,1,3,1,receiver_poll,8.172472,8.17199,7.7,,6291456,True,recovered [37615]; 62.3 us/entry CPU
+tagscan,131072,1,3,70,receiver_poll,0.233875,14.933864,7.7,,6291456,True,recovered [37615]; 113.9 us/entry CPU
+omr,32768,1,1,as shipped,receiver_setup_keygen,2.164838,2.164744,1110.0,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.13 s
+omr,32768,1,1,,board_simulation,7.758657,7.757176,20.1,,,,32768 dummy clues (not a role cost)
+omr,32768,1,1,1,sender_report,0.000775,0.000777,,7520,,,clue on disk 5488 B
+omr,32768,1,1,,detector_setup,1.710316,1.710207,814.3,,,,load keys from the receiver
+omr,32768,1,1,3 precompute / 1 online,detector_poll,247.542322,477.979165,27385.6,,1048689,,"precompute 115 s, online 130 s, compression 0 s"
+omr,32768,1,1,,receiver_setup_load,0.937355,0.923491,,,,,
+omr,32768,1,1,1,receiver_poll,0.008769,0.008769,508.8,,1048689,True,recovered [623]
+omr,32768,1,2,as shipped,receiver_setup_keygen,2.338549,2.32987,1110.0,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.13 s
+omr,32768,1,2,,board_simulation,8.336996,8.331834,20.3,,,,32768 dummy clues (not a role cost)
+omr,32768,1,2,1,sender_report,0.000717,0.000718,,7520,,,clue on disk 5462 B
+omr,32768,1,2,,detector_setup,1.669329,1.669153,814.3,,,,load keys from the receiver
+omr,32768,1,2,3 precompute / 1 online,detector_poll,244.25506,473.416864,27385.1,,1048689,,"precompute 114 s, online 127 s, compression 0 s"
+omr,32768,1,2,,receiver_setup_load,0.854423,0.854025,,,,,
+omr,32768,1,2,1,receiver_poll,0.007956,0.007956,508.2,,1048689,True,recovered [20647]
+omr,32768,1,3,as shipped,receiver_setup_keygen,2.216134,2.215965,1110.0,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.13 s
+omr,32768,1,3,,board_simulation,8.990404,8.987283,20.2,,,,32768 dummy clues (not a role cost)
+omr,32768,1,3,1,sender_report,0.000776,0.000777,,7520,,,clue on disk 5483 B
+omr,32768,1,3,,detector_setup,1.659511,1.65943,814.4,,,,load keys from the receiver
+omr,32768,1,3,3 precompute / 1 online,detector_poll,245.729824,477.567613,27385.6,,1048689,,"precompute 116 s, online 128 s, compression 0 s"
+omr,32768,1,3,,receiver_setup_load,0.857965,0.857647,,,,,
+omr,32768,1,3,1,receiver_poll,0.008027,0.008027,508.0,,1048689,True,recovered [29665]
+omr,131072,1,1,as shipped,receiver_setup_keygen,2.010922,2.008921,1110.1,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.12 s
+omr,131072,1,1,,board_simulation,31.140154,31.117321,20.0,,,,131072 dummy clues (not a role cost)
+omr,131072,1,1,1,sender_report,0.00085,0.000852,,7520,,,clue on disk 5468 B
+omr,131072,1,1,,detector_setup,1.680028,1.679931,814.3,,,,load keys from the receiver
+omr,131072,1,1,3 precompute / 1 online,detector_poll,636.846594,861.717441,27770.5,,1048689,,"precompute 115 s, online 520 s, compression 0 s"
+omr,131072,1,1,,receiver_setup_load,0.907033,0.905151,,,,,
+omr,131072,1,1,1,receiver_poll,0.00842,0.00842,508.1,,1048689,True,recovered [106267]
+omr,131072,1,2,as shipped,receiver_setup_keygen,2.021815,2.021716,1110.0,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.12 s
+omr,131072,1,2,,board_simulation,31.339756,31.324096,20.0,,,,131072 dummy clues (not a role cost)
+omr,131072,1,2,1,sender_report,0.000727,0.000728,,7520,,,clue on disk 5480 B
+omr,131072,1,2,,detector_setup,1.66022,1.660123,813.7,,,,load keys from the receiver
+omr,131072,1,2,3 precompute / 1 online,detector_poll,628.81088,861.958043,27768.9,,1048689,,"precompute 117 s, online 510 s, compression 0 s"
+omr,131072,1,2,,receiver_setup_load,0.866672,0.86492,,,,,
+omr,131072,1,2,1,receiver_poll,0.00795,0.00795,508.2,,1048689,True,recovered [64872]
+omr,131072,1,3,as shipped,receiver_setup_keygen,2.027969,2.027855,1110.0,168040999,0,,to detector: pk_detect 25166191 + relin 71306336 + galois 71568472 B; to senders: pk_clue 5715204 B; detection key gen 0.12 s
+omr,131072,1,3,,board_simulation,30.705403,30.687548,20.0,,,,131072 dummy clues (not a role cost)
+omr,131072,1,3,1,sender_report,0.000755,0.000756,,7520,,,clue on disk 5477 B
+omr,131072,1,3,,detector_setup,1.660657,1.660563,814.3,,,,load keys from the receiver
+omr,131072,1,3,3 precompute / 1 online,detector_poll,637.13992,863.654664,27770.5,,1048689,,"precompute 115 s, online 519 s, compression 0 s"
+omr,131072,1,3,,receiver_setup_load,0.860786,0.860415,,,,,
+omr,131072,1,3,1,receiver_poll,0.008036,0.008036,508.8,,1048689,True,recovered [37615]

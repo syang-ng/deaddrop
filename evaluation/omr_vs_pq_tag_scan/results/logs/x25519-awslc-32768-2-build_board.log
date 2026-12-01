@@ -1,0 +1,1 @@
+{"tool":"tagscan","variant":"x25519-awslc","phase":"sender_build_board","n":32768,"wall_s":1.324986,"cpu_s":1.324921,"sender_us_per_entry":40.435,"maxrss_kb":4480,"board_bytes":1572864,"entry_bytes":48}

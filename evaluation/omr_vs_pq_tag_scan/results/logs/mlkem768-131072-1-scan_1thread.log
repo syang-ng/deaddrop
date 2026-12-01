@@ -1,0 +1,1 @@
+{"tool":"tagscan","variant":"mlkem768","phase":"receiver_scan","n":131072,"threads":1,"wall_s":3.544020,"cpu_s":3.543910,"us_per_entry_cpu":27.038,"load_s":0.086218,"maxrss_kb":143920,"download_bytes":144703488,"matches":[106267]}

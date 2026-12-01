@@ -1,0 +1,1 @@
+RESULT {"tool":"omr","phase":"receiver_local_scan","n":32768,"threads":70,"setup_wall_s":0.000144,"setup_cpu_s":0.000143,"load_s":0.189980,"wall_s":0.005869,"cpu_s":0.105388,"us_per_clue_cpu":3.216187,"maxrss_kb":250880,"download_bytes":246415360,"clue_wire_bytes":7520,"matches":[29665]}

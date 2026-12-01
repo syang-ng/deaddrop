@@ -1,0 +1,1 @@
+{"tool":"tagscan","variant":"mlkem512","phase":"receiver_scan","n":131072,"threads":70,"wall_s":0.061995,"cpu_s":3.793170,"us_per_entry_cpu":28.940,"load_s":0.061524,"maxrss_kb":103040,"download_bytes":102760448,"matches":[106267]}

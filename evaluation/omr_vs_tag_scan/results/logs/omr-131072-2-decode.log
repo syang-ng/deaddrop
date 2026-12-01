@@ -1,0 +1,1 @@
+RESULT {"tool":"omr","phase":"decode","setup_wall_s":0.866672,"setup_cpu_s":0.864920,"wall_s":0.007950,"cpu_s":0.007950,"maxrss_kb":520408,"digest_bytes":1048689,"slots":32768,"matches":[64872]}

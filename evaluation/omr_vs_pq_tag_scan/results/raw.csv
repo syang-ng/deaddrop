@@ -1,0 +1,73 @@
+scheme,N,k,trial,threads,phase,wall_s,cpu_s,peak_rss_mib,bytes_up,bytes_down,correct,extra
+mlkem512,32768,1,1,1,receiver_setup_keygen,0.042075516,0.042083,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,32768,1,1,1,sender_report,1.5706e-05,1.570562744140625e-05,,784,,,mean over 32768 entries; board 25690112 B
+mlkem512,32768,1,1,1,receiver_poll,0.57133,0.571322,27.3,,25690112,True,recovered [623]; false positives 0; 17.4 us/entry CPU
+mlkem512,32768,1,1,70,receiver_poll,0.019381,0.918015,26.8,,25690112,True,recovered [623]; false positives 0; 28.0 us/entry CPU
+mlkem512,32768,1,2,1,receiver_setup_keygen,0.041967514,0.041975,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,32768,1,2,1,sender_report,1.5696e-05,1.5695648193359374e-05,,784,,,mean over 32768 entries; board 25690112 B
+mlkem512,32768,1,2,1,receiver_poll,0.571689,0.571633,27.3,,25690112,True,recovered [20647]; false positives 0; 17.4 us/entry CPU
+mlkem512,32768,1,2,70,receiver_poll,0.018809,0.910153,26.8,,25690112,True,recovered [20647]; false positives 0; 27.8 us/entry CPU
+mlkem512,32768,1,3,1,receiver_setup_keygen,0.042057197,0.042065,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,32768,1,3,1,sender_report,1.5722e-05,1.5721649169921876e-05,,784,,,mean over 32768 entries; board 25690112 B
+mlkem512,32768,1,3,1,receiver_poll,0.570672,0.570648,27.3,,25690112,True,recovered [29665]; false positives 0; 17.4 us/entry CPU
+mlkem512,32768,1,3,70,receiver_poll,0.018691,0.91847,26.8,,25690112,True,recovered [29665]; false positives 0; 28.0 us/entry CPU
+mlkem512,131072,1,1,1,receiver_setup_keygen,0.042090302,0.042098,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,131072,1,1,1,sender_report,1.5567e-05,1.5566925048828126e-05,,784,,,mean over 131072 entries; board 102760448 B
+mlkem512,131072,1,1,1,receiver_poll,2.278513,2.278439,100.1,,102760448,True,recovered [106267]; false positives 0; 17.4 us/entry CPU
+mlkem512,131072,1,1,70,receiver_poll,0.061995,3.79317,100.6,,102760448,True,recovered [106267]; false positives 0; 28.9 us/entry CPU
+mlkem512,131072,1,2,1,receiver_setup_keygen,0.042726924,0.042734,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,131072,1,2,1,sender_report,1.5521999999999998e-05,1.5522071838378905e-05,,784,,,mean over 131072 entries; board 102760448 B
+mlkem512,131072,1,2,1,receiver_poll,2.332814,2.332747,100.6,,102760448,True,recovered [64872]; false positives 0; 17.8 us/entry CPU
+mlkem512,131072,1,2,70,receiver_poll,0.071468,3.767716,100.6,,102760448,True,recovered [64872]; false positives 0; 28.7 us/entry CPU
+mlkem512,131072,1,3,1,receiver_setup_keygen,0.04240381,0.042406,2.7,0,0,,pk 800 B to senders; sk 1632 B kept
+mlkem512,131072,1,3,1,sender_report,1.5592999999999998e-05,1.5592750549316405e-05,,784,,,mean over 131072 entries; board 102760448 B
+mlkem512,131072,1,3,1,receiver_poll,2.284823,2.284756,100.6,,102760448,True,recovered [37615]; false positives 0; 17.4 us/entry CPU
+mlkem512,131072,1,3,70,receiver_poll,0.067234,3.769008,100.6,,102760448,True,recovered [37615]; false positives 0; 28.8 us/entry CPU
+mlkem768,32768,1,1,1,receiver_setup_keygen,0.041977121,0.041986,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,32768,1,1,1,sender_report,2.6437e-05,2.643597412109375e-05,,1104,,,mean over 32768 entries; board 36175872 B
+mlkem768,32768,1,1,1,receiver_poll,0.862689,0.862657,37.2,,36175872,True,recovered [623]; false positives 0; 26.3 us/entry CPU
+mlkem768,32768,1,1,70,receiver_poll,0.025964,1.435816,37.2,,36175872,True,recovered [623]; false positives 0; 43.8 us/entry CPU
+mlkem768,32768,1,2,1,receiver_setup_keygen,0.042135712,0.042144,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,32768,1,2,1,sender_report,2.3591e-05,2.359033203125e-05,,1104,,,mean over 32768 entries; board 36175872 B
+mlkem768,32768,1,2,1,receiver_poll,0.86723,0.867217,37.2,,36175872,True,recovered [20647]; false positives 0; 26.5 us/entry CPU
+mlkem768,32768,1,2,70,receiver_poll,0.026509,1.434081,37.2,,36175872,True,recovered [20647]; false positives 0; 43.8 us/entry CPU
+mlkem768,32768,1,3,1,receiver_setup_keygen,0.042790408,0.042787,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,32768,1,3,1,sender_report,2.4883999999999998e-05,2.4883453369140626e-05,,1104,,,mean over 32768 entries; board 36175872 B
+mlkem768,32768,1,3,1,receiver_poll,0.851805,0.851773,37.2,,36175872,True,recovered [29665]; false positives 0; 26.0 us/entry CPU
+mlkem768,32768,1,3,70,receiver_poll,0.026572,1.403859,37.2,,36175872,True,recovered [29665]; false positives 0; 42.8 us/entry CPU
+mlkem768,131072,1,1,1,receiver_setup_keygen,0.047266098,0.047274,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,131072,1,1,1,sender_report,2.3477e-05,2.347674560546875e-05,,1104,,,mean over 131072 entries; board 144703488 B
+mlkem768,131072,1,1,1,receiver_poll,3.54402,3.54391,140.5,,144703488,True,recovered [106267]; false positives 0; 27.0 us/entry CPU
+mlkem768,131072,1,1,70,receiver_poll,0.109308,5.793183,140.0,,144703488,True,recovered [106267]; false positives 0; 44.2 us/entry CPU
+mlkem768,131072,1,2,1,receiver_setup_keygen,0.042288624,0.042297,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,131072,1,2,1,sender_report,2.4006e-05,2.4004608154296876e-05,,1104,,,mean over 131072 entries; board 144703488 B
+mlkem768,131072,1,2,1,receiver_poll,3.48293,3.482787,140.5,,144703488,True,recovered [64872]; false positives 0; 26.6 us/entry CPU
+mlkem768,131072,1,2,70,receiver_poll,0.096081,5.737697,140.5,,144703488,True,recovered [64872]; false positives 0; 43.8 us/entry CPU
+mlkem768,131072,1,3,1,receiver_setup_keygen,0.077945125,0.077946,2.7,0,0,,pk 1184 B to senders; sk 2400 B kept
+mlkem768,131072,1,3,1,sender_report,2.3667999999999998e-05,2.366734313964844e-05,,1104,,,mean over 131072 entries; board 144703488 B
+mlkem768,131072,1,3,1,receiver_poll,3.446108,3.446015,140.5,,144703488,True,recovered [37615]; false positives 0; 26.3 us/entry CPU
+mlkem768,131072,1,3,70,receiver_poll,0.097043,6.012386,140.5,,144703488,True,recovered [37615]; false positives 0; 45.9 us/entry CPU
+x25519-awslc,32768,1,1,1,receiver_setup_keygen,0.042005169,0.042007,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,32768,1,1,1,sender_report,4.0156e-05,4.015570068359375e-05,,48,,,mean over 32768 entries; board 1572864 B
+x25519-awslc,32768,1,1,1,receiver_poll,0.979146,0.979116,3.8,,1572864,True,recovered [623]; false positives 0; 29.9 us/entry CPU
+x25519-awslc,32768,1,1,70,receiver_poll,0.02914,1.64325,3.8,,1572864,True,recovered [623]; false positives 0; 50.1 us/entry CPU
+x25519-awslc,32768,1,2,1,receiver_setup_keygen,0.042496015,0.042499,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,32768,1,2,1,sender_report,4.0435e-05,4.0433380126953125e-05,,48,,,mean over 32768 entries; board 1572864 B
+x25519-awslc,32768,1,2,1,receiver_poll,0.973101,0.973078,3.8,,1572864,True,recovered [20647]; false positives 0; 29.7 us/entry CPU
+x25519-awslc,32768,1,2,70,receiver_poll,0.031441,1.567942,3.8,,1572864,True,recovered [20647]; false positives 0; 47.9 us/entry CPU
+x25519-awslc,32768,1,3,1,receiver_setup_keygen,0.04201011,0.042017,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,32768,1,3,1,sender_report,3.998299999999999e-05,3.998089599609375e-05,,48,,,mean over 32768 entries; board 1572864 B
+x25519-awslc,32768,1,3,1,receiver_poll,0.982559,0.982522,3.8,,1572864,True,recovered [29665]; false positives 0; 30.0 us/entry CPU
+x25519-awslc,32768,1,3,70,receiver_poll,0.029216,1.603741,3.8,,1572864,True,recovered [29665]; false positives 0; 48.9 us/entry CPU
+x25519-awslc,131072,1,1,1,receiver_setup_keygen,0.042331735,0.04234,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,131072,1,1,1,sender_report,3.9679e-05,3.967635345458985e-05,,48,,,mean over 131072 entries; board 6291456 B
+x25519-awslc,131072,1,1,1,receiver_poll,3.980097,3.979933,8.2,,6291456,True,recovered [106267]; false positives 0; 30.4 us/entry CPU
+x25519-awslc,131072,1,1,70,receiver_poll,0.103818,6.602811,8.2,,6291456,True,recovered [106267]; false positives 0; 50.4 us/entry CPU
+x25519-awslc,131072,1,2,1,receiver_setup_keygen,0.04224404,0.042252,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,131072,1,2,1,sender_report,4.0079999999999996e-05,4.007846832275391e-05,,48,,,mean over 131072 entries; board 6291456 B
+x25519-awslc,131072,1,2,1,receiver_poll,3.90876,3.908527,8.8,,6291456,True,recovered [64872]; false positives 0; 29.8 us/entry CPU
+x25519-awslc,131072,1,2,70,receiver_poll,0.123397,6.592271,8.2,,6291456,True,recovered [64872]; false positives 0; 50.3 us/entry CPU
+x25519-awslc,131072,1,3,1,receiver_setup_keygen,0.042309193,0.042318,2.7,0,0,,pk 32 B to senders; sk 32 B kept
+x25519-awslc,131072,1,3,1,sender_report,3.9571e-05,3.956952667236328e-05,,48,,,mean over 131072 entries; board 6291456 B
+x25519-awslc,131072,1,3,1,receiver_poll,3.904313,3.904096,8.2,,6291456,True,recovered [37615]; false positives 0; 29.8 us/entry CPU
+x25519-awslc,131072,1,3,70,receiver_poll,0.10461,6.59376,8.2,,6291456,True,recovered [37615]; false positives 0; 50.3 us/entry CPU

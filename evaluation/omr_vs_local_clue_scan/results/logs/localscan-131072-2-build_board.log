@@ -1,0 +1,1 @@
+RESULT {"tool":"omr","phase":"build_board","n":131072,"index":64872,"board_wall_s":31.427428,"board_cpu_s":31.412444,"sender_clue_wall_s":0.000704,"sender_clue_cpu_s":0.000705,"clue_wire_bytes":7520,"clue_file_bytes":5480,"maxrss_kb":20732}

@@ -1,0 +1,28 @@
++------------------------------------+
+| Benchmark Test                     |
++------------------------------------+
+Preparing database and paramaters...
+Pertient message indices: [ 1308 1360 1872 2345 2379 3049 3167 3436 3460 3570 4438 4628 4817 4827 5003 5293 5813 5855 6026 7430 7807 7929 9018 9822 13338 13593 13623 13986 15915 16201 17033 17516 18299 21324 23415 23962 24600 24729 24842 24901 26283 26568 28785 29040 29840 30542 30584 30772 31828 32176 ]
+/
+| Encryption parameters :
+|   scheme: BFV
+|   poly_modulus_degree: 32768
+|   coeff_modulus size: 970 (40 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 60 + 30 + 60) bits
+|   plain_modulus: 65537
+\
+Database and parameters prepared.
+
+Prepare switching key time: 356707525
+ClueToPackedPV time: 134443894 us.
+PVUnpack time: 214468729 us.
+ExpandedPVToDigest time: 110026685 us.
+
+
+Detector running time: 579685633 us.
+Detector running time amortized per message: 17.6906 ms.
+Digest size: 568099 bytes 
+Digest size amortized per message: 17.337 bytes 
+
+Receiver decoding time: 13225 us.
+Result is correct!
+RUSAGE wall_s=950.796 user_s=925.642 sys_s=25.013 maxrss_kb=28278600 exit=0

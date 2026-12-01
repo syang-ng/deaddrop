@@ -1,0 +1,1 @@
+{"tool":"tagscan","variant":"x25519-awslc","phase":"receiver_scan","n":131072,"threads":1,"wall_s":3.908760,"cpu_s":3.908527,"us_per_entry_cpu":29.820,"load_s":0.003772,"maxrss_kb":8960,"download_bytes":6291456,"matches":[64872]}
