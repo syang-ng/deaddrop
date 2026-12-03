@@ -1,0 +1,15 @@
+**
+!deadbug
+!deadbug/**
+
+# Local inputs and outputs inside the copied workspace
+**/.env*
+**/funkeys*.txt
+**/funkeys*.tmp-*
+**/age-keys.txt
+**/omr-keys.txt
+**/deaddrop-identity.txt
+**/submitted_data.json
+**/target/
+**/build/
+**/bin/bug-verify/

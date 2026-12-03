@@ -9,8 +9,10 @@ The image also contains built-in vulnerability cases (`cases.json`, `cases/`). A
 Run these commands from the repository root using Python 3.12, Docker with Buildx, and age 1.3.1 on the relying party machine. Keep the age identity off the CVM. `DEADDROP_RECIPIENT` is the public key.
 
 ```sh
-age-keygen -o deaddrop-identity.txt
-export DEADDROP_RECIPIENT="$(age-keygen -y deaddrop-identity.txt)"
+RUN_DIR="$PWD/.deaddrop-local/tee"
+install -d -m 700 "$RUN_DIR"
+age-keygen -o "$RUN_DIR/deaddrop-identity.txt"
+export DEADDROP_RECIPIENT="$(age-keygen -y "$RUN_DIR/deaddrop-identity.txt")"
 ASSETS="$(mktemp -d)"
 IMAGES="$(mktemp -d)"
 python3 validator/tee/fetch_build_assets.py "$ASSETS"
@@ -24,8 +26,8 @@ docker load -i "$IMAGES/local.tar"
 docker compose -f validator/tee/compose.local.yaml up -d
 
 python3 validator/tee/benchmark.py http://127.0.0.1:8080 \
-  --mode mock --recipient "$DEADDROP_RECIPIENT" --bundle-dir evidence \
-  > local-mock.jsonl
+  --mode mock --recipient "$DEADDROP_RECIPIENT" --bundle-dir "$RUN_DIR/evidence" \
+  > "$RUN_DIR/local-mock.jsonl"
 docker compose -f validator/tee/compose.local.yaml down
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s validator/tee
 ```
@@ -48,17 +50,17 @@ docker load -i "$IMAGES/tdx.tar"
 
 python3 validator/tee/render_compose.py \
   --image "$DEADDROP_REGISTRY_IMAGE_AT_DIGEST" \
-  --recipient "$DEADDROP_RECIPIENT" > deaddrop.phala.yaml
-docker compose -f deaddrop.phala.yaml config --quiet
+  --recipient "$DEADDROP_RECIPIENT" > "$RUN_DIR/deaddrop.phala.yaml"
+docker compose -f "$RUN_DIR/deaddrop.phala.yaml" config --quiet
 ```
 
 When ready to deploy, select an Intel TDX CPU CVM on Phala and upload the rendered YAML. The reference guest release is production dstack OS 0.6.5 (OS image hash `4771a29e03e93f0e2d5e37174cd8bb1112942c9689deb36b16c5df9e183d8623`), which retains the frozen v0.5.11 `POST /GetQuote` API on `/var/run/dstack.sock`. Record the exact Phala guest release and OS image hash from the approved deployment configuration. Both Compose files cap the validator at 2 CPUs and 3 GiB of memory, leaving about 1 GB of a 4 GB `tdx.medium` CVM for the guest OS. Hold the CVM allocation constant across runs and record the region, instance type, guest release, and resource limits. The container needs access to the Unix socket and writable temporary space. The only HTTP request input is a 32-byte nonce. Use a private endpoint or controlled access window for timing runs because each request consumes compute.
 
-Case requests need `DEADDROP_RPC_URL` and `DEADDROP_ACCESS_TOKEN`, an alphanumeric bearer token of at least 32 characters. Phala serves the CVM on a public gateway URL, so the TDX server refuses to start without the token. Supply both as Phala encrypted environment variables, keep logs private, and leave out the default pre-launch script so that only the rendered Compose file is measured:
+Case requests need `DEADDROP_RPC_URL` and `DEADDROP_ACCESS_TOKEN`, an alphanumeric bearer token of at least 32 characters. Phala serves the CVM on a public gateway URL, so the TDX server refuses to start without the token. Store these settings in `"$RUN_DIR/phala.env"` and supply them as Phala encrypted environment variables. Keep logs private and omit the default pre-launch script so the measurement covers the rendered Compose file:
 
 ```sh
-phala deploy -n deaddrop -c deaddrop.phala.yaml -t tdx.medium --image dstack-0.6.5 \
-  -e phala.env --no-public-logs --no-public-sysinfo --no-pre-launch-script --wait
+phala deploy -n deaddrop -c "$RUN_DIR/deaddrop.phala.yaml" -t tdx.medium --image dstack-0.6.5 \
+  -e "$RUN_DIR/phala.env" --no-public-logs --no-public-sysinfo --no-pre-launch-script --wait
 ```
 
 - [Phala Cloud deployment workflow](https://github.com/Phala-Network/phala-cloud)
@@ -71,24 +73,28 @@ Install the pinned wheel in an external Python environment. Maintain a JSON poli
 
 `policy.py` derives MRTD, RTMR1 and RTMR2 from the unpacked dstack OS image release, after checking it against the OS image hash. It derives `compose_hash` from the deployed app-compose JSON after checking that it embeds the rendered Compose file. It does not reproduce RTMR0, which covers the TD HOB and QEMU's ACPI tables for the VM shape. Supply RTMR0 from an independent computation such as `dstack-mr` and record its source. To bootstrap, `--inspect` verifies DCAP and the binding and prints the measurements and replayed RTMR3 events instead of checking a policy.
 
+Save the deployed app-compose JSON as `"$RUN_DIR/app-compose.json"` on the verifier.
+
 ```sh
+RUN_DIR="$PWD/.deaddrop-local/tee"
+install -d -m 700 "$RUN_DIR"
 python3 validator/tee/policy.py --image-dir dstack-0.6.5 \
   --os-image-hash "$OS_IMAGE_HASH" --add-pages two-pass \
-  --app-compose app-compose.json --compose deaddrop.phala.yaml \
-  --rt-mr0 "$RTMR0" --rt-mr0-source "dstack-mr measure ..." > trusted-measurements.json
+  --app-compose "$RUN_DIR/app-compose.json" --compose "$RUN_DIR/deaddrop.phala.yaml" \
+  --rt-mr0 "$RTMR0" --rt-mr0-source "dstack-mr measure ..." > "$RUN_DIR/trusted-measurements.json"
 ```
  Obtain the expected measurements independently from the approved dstack guest build and deployment configuration. Approve the exact digest-pinned application Compose and its measured runtime configuration before accepting the RTMR3 reference. dstack measures instance-specific data into RTMR3, so a recreated CVM can require a new independently approved value. An RTMR3 copied from the quote under review supplies no independent identity check.
 
 The following command generates a fresh nonce per request, enforces verification, and saves evidence and metrics. The benchmark defaults to two warmups and ten measured trials as pinned in `experiment.json`. Record any run count overrides with the output.
 
 ```sh
-python3 -m venv .deaddrop-verifier
-.deaddrop-verifier/bin/pip install --require-hashes --only-binary=:all: \
+python3 -m venv "$RUN_DIR/verifier"
+"$RUN_DIR/verifier/bin/pip" install --require-hashes --only-binary=:all: \
   -r validator/tee/requirements.txt
 
-.deaddrop-verifier/bin/python validator/tee/benchmark.py "$DEADDROP_ENDPOINT" \
-  --recipient "$DEADDROP_RECIPIENT" --policy trusted-measurements.json \
-  --bundle-dir evidence-tdx > tdx.jsonl
+"$RUN_DIR/verifier/bin/python" validator/tee/benchmark.py "$DEADDROP_ENDPOINT" \
+  --recipient "$DEADDROP_RECIPIENT" --policy "$RUN_DIR/trusted-measurements.json" \
+  --bundle-dir "$RUN_DIR/evidence-tdx" > "$RUN_DIR/tdx.jsonl"
 ```
 
 For built-in cases, pass `--case NAME` and optionally repeat `--variant NAME` (all variants by default), and `--token-file` with the bearer token. Each row then records the expected and observed verdicts.
@@ -96,15 +102,20 @@ For built-in cases, pass `--case NAME` and optionally repeat `--variant NAME` (a
 For one saved bundle, supply the nonce retained from your original challenge and the intended recipient (and `--case`/`--variant` for a case bundle). Verification checks the result before extracting the age file. Decryption requires the corresponding private identity.
 
 ```sh
-.deaddrop-verifier/bin/python validator/tee/verify.py "$BUNDLE" \
+"$RUN_DIR/verifier/bin/python" validator/tee/verify.py "$BUNDLE" \
   --nonce "$ORIGINAL_NONCE" --recipient "$DEADDROP_RECIPIENT" \
-  --policy trusted-measurements.json --ciphertext-out report.age
-age --decrypt --identity deaddrop-identity.txt report.age
+  --policy "$RUN_DIR/trusted-measurements.json" --ciphertext-out "$RUN_DIR/report.age"
+age --decrypt --identity "$RUN_DIR/deaddrop-identity.txt" "$RUN_DIR/report.age"
 ```
 
 By default, the verifier fetches Intel-signed collateral through Phala PCCS. Use `--collateral /path/to/collateral.json` with valid DCAP-QVL collateral for the same platform when measuring offline. The system clock drives freshness checks. The benchmark reports collateral retrieval or loading time separately within quote verification time. Keep online and offline runs distinct. [DCAP-QVL verification API](https://pypi.org/project/dcap-qvl/0.7.1/)
 
 ## Measurements
+
+The [published evaluation](../../evaluation/tee_validation/results/all_cases_10_runs/REPORT.md)
+describes the experimental setup, aggregate measurements, and verdicts. Keep
+per-trial records, raw evidence, and the deployment policy in the private run
+directory.
 
 | Field | Scope |
 | --- | --- |

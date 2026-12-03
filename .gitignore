@@ -54,9 +54,26 @@ deadbug/Cargo.lock
 /validator/target/
 
 # Generated local keys and run-specific submission/attestation output
-/funkeys*.txt
-/deadbug/funkeys*.txt
-/funkeys*.tmp-*
-/deadbug/funkeys*.tmp-*
-/submitted_data.json
-/deadbug/detector/src/submitted_data.json
+funkeys*.txt
+funkeys*.tmp-*
+age-keys.txt
+omr-keys.txt
+submitted_data.json
+/deadbug/submitter/bin/bug-verify/
+/validator/bin/bug-verify/
+
+# Private research drafts, deployments, and local run output
+/.deaddrop-local/
+/deaddrop_uc_proof.pdf
+/omr-verification/
+/deaddrop-identity.txt
+/deaddrop.phala.yaml
+/phala.env
+/app-compose.json
+/trusted-measurements.json
+/evidence/
+/evidence-tdx/
+/local-mock.jsonl
+/tdx.jsonl
+/report.age
+/.deaddrop-verifier/

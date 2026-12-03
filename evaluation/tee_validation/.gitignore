@@ -2,3 +2,11 @@
 work/
 packager/target/
 __pycache__/
+/results/**/bundles/
+/results/**/smoke-bundle/
+/results/**/smoke-inspect.jsonl
+/results/**/trusted-measurements.json
+/results/**/*.jsonl
+/results/**/summary.json
+/results/**/tables.md
+/results/**/first-pass-errors.log

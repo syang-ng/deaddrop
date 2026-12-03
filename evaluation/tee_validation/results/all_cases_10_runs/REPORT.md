@@ -1,4 +1,4 @@
-# Five cases × 10 runs on Phala Intel TDX (2026-11-29)
+# Five cases × 10 runs on Phala Intel TDX
 
 All five cases and all 12 variants ran on one Phala Cloud `tdx.medium` CVM. Each variant had 10 measured runs. The exploit and benign variants also had 1 warmup run, which is not counted. Every fork starts cold. Values are mean ± sample standard deviation (n − 1) over the 10 runs. All 120 measured bundles passed hardware verification.
 
@@ -6,15 +6,14 @@ All five cases and all 12 variants ran on one Phala Cloud `tdx.medium` CVM. Each
 
 | Item | Value |
 |---|---|
-| Source commit | `a233fa5`. The verifier-side `benchmark.py` retry option and `summarize.py` were added afterwards and are not in the image |
-| Image | `sha256:20f1f6de7cc5112ea05ff8d7cf47c694837e05098427cdb9b3178bd650367a20` (Foundry 1.5.1, solc 0.8.28, forge-std v1.9.7, age 1.3.1) |
-| CVM | `tdx.medium` (2 vCPU, 4 GB), node `prod5`, US-WEST-1, node software dstack v0.6.6, created 13:43 UTC |
-| Guest OS | `dstack-0.6.5`, OS image hash `4771a29e03e93f0e2d5e37174cd8bb1112942c9689deb36b16c5df9e183d8623` |
-| App compose hash | `35e0a52b396d3b3116d393498ee705e92d20d0c1d9258764e20faf04f3c4727a` (no pre-launch script, public logs and sysinfo off) |
+| Toolchain | Foundry 1.5.1, solc 0.8.28, forge-std v1.9.7, age 1.3.1 |
+| CVM | `tdx.medium` (2 vCPU, 4 GB), node software dstack v0.6.6 |
+| Guest OS | `dstack-0.6.5` |
+| App configuration | No pre-launch script. Public logs and system information disabled. |
 | Container limits | 2 CPUs, 3 GiB, 256 MiB `/tmp` tmpfs |
 | Archive RPC | Tenderly mainnet gateway, fork block 23,555,153 |
-| Verifier | this machine, dcap-qvl 0.7.1, collateral fetched from Phala PCCS for every bundle |
-| Run window | 13:44–13:55 UTC, sequential, one request at a time |
+| Verifier | External client, dcap-qvl 0.7.1, collateral fetched from Phala PCCS for every bundle |
+| Scheduling | One request at a time |
 
 ## Results (mean ± std, n = 10)
 
@@ -36,8 +35,6 @@ All five cases and all 12 variants ran on one Phala Cloud `tdx.medium` CVM. Each
 - **Quote verification** is almost entirely the collateral fetch from PCCS. The remaining checks, including DCAP signature verification, take 1.7–2.7 ms.
 - **Sizes** were identical in every run. The quote is 5,010 B and the event log 6,171 B. The evidence bundle is 20,081 B for the asset exploit, 19,832 B for the KoTH exploit and 19,626–19,688 B for the synthetic cases.
 
-Every metric for every variant, including the invalid variants and each validation phase, is in `tables.md`. `summary.json` has the same data with min, max and median.
-
 ## Correctness (10 runs per variant)
 
 | Case | Variant | Expected | Verdicts |
@@ -55,26 +52,26 @@ Every metric for every variant, including the invalid variants and each validati
 | DFX-style | benign | reject | reject ×10 ✓ |
 | Euler-style | benign | reject | reject ×10 ✓ |
 
-Verdicts were the same in all 10 runs of every variant. The two King-of-the-Hill false accepts are deterministic and come from DeadDrop's Forge verdict rule, under which any failing test counts as a violation (see `../koth_3_runs/REPORT.md`).
+Verdicts were the same in all 10 runs of every variant. The two King-of-the-Hill false accepts arise from treating every failing Forge test as evidence that the invariant was violated. The earlier three-run pilot observed the same verdicts.
 
 ## Refused requests
 
 In the first pass, 4 requests got HTTP 503 from the guest, which means it would not produce a verdict:
 
-- one at 13:45:43, during the asset-security exploit's 6th measured run
-- three at 13:49:55–56, on the first King-of-the-Hill `invalid_revert`, `invalid_cheat` and `invalid_compile` requests after one successful `invalid_revert` run
+- One during the asset-security exploit's sixth measured run.
+- Three during the King-of-the-Hill `invalid_revert`, `invalid_cheat` and `invalid_compile` trials.
 
-The container had been up the whole time. Requests to the RPC from the verifier machine succeeded at 13:50, and later requests from the CVM did too. The guest refuses a verdict when any upstream RPC request fails, so these were most likely brief upstream errors seen from the CVM. The cause can't be confirmed because container logs are disabled.
+The container stayed up. Later RPC requests from the verifier and the CVM succeeded. The guest refuses a verdict when any upstream RPC request fails. A transient upstream error was the likely cause, and the run lacked container logs to confirm it.
 
-The benchmark gave up on the first 503, so those four variants were rerun in full at 13:52–13:55 with logged retries (`--retries 10`), and no request was refused. The partial first-pass trials (5 asset exploit runs and 1 `invalid_revert` run) are kept in `aborted/` and are not in the statistics. Overall, 4 of 138 requests (2.9%) were refused, and none of the 134 answered requests failed verification. The answered requests are 120 measured runs, 8 warmups and the 6 aborted trials.
+The benchmark stopped the affected variant on the first 503. The four variants were rerun in full with logged retries (`--retries 10`), and all rerun requests received a response. The statistics exclude six partial first-pass trials (five asset exploit runs and one `invalid_revert` run). Overall, 4 of 138 requests (2.9%) were refused, and all 134 answered requests passed verification. The answered requests are 120 measured runs, 8 warmups and the 6 partial first-pass trials.
 
 ## Attestation checks on every bundle
 
 - DCAP returned `UpToDate` and the debug bit was clear.
 - `REPORTDATA` binds the case, variant, input digests, pinned checkpoint, verdict and ciphertext.
 - MRTD, RTMR1 and RTMR2 were derived by `validator/tee/policy.py` from the published dstack 0.6.5 image.
-- RTMR3 was replayed from the event log against the compose hash above. That hash was derived from the app-compose, after checking that it embeds the rendered Compose file.
-- RTMR0 matched the value pinned from the first CVM of the day, as it did on the other two CVMs. It is not independently derived.
+- RTMR3 was replayed from the event log against the approved Compose hash. That hash was derived from the app-compose after checking that it embedded the rendered Compose file.
+- RTMR0 was pinned from an earlier CVM and matched on the experimental CVM. The evaluation relied on that pin for RTMR0.
 
 ## Caveats
 
@@ -82,13 +79,8 @@ The benchmark gave up on the first 503, so those four variants were rerun in ful
 - Forked state is not authenticated. The guest checks the pinned block number, hash and state root, but account and storage reads are trusted from the RPC provider.
 - State forking time is mostly round trips from the CVM to the provider, so it depends on the provider and region.
 
-## Files
+## Reproduction
 
-- `<case>.jsonl`: the 10 measured trials per variant.
-- `tables.md`: mean ± std of every metric.
-- `summary.json`: the same with min, max and median.
-- `bundles/`: evidence bundles for all measured trials and the aborted first-pass trials.
-- `aborted/`: the partial first-pass trials.
-- `first-pass-errors.log`: the four refusals as the benchmark reported them.
-- `run.sh`: the first-pass script.
-- `trusted-measurements.json`: the policy used.
+The [TEE reproduction guide](../../../../validator/tee/README.md) covers running
+the benchmark and verifying evidence on a fresh deployment. [run.sh](run.sh)
+records the first-pass cases and repetition counts.

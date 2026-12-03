@@ -1,4 +1,3 @@
-date: 2026-11-25T03:09:13+00:00
 cpu: Intel(R) Xeon(R) Platinum 8380 CPU @ 2.30GHz
 logical_cpus: 70
 Thread(s) per core: 1

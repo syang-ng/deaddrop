@@ -11,8 +11,9 @@ detects and decrypts reports intended for it.
 This repository is the anonymized artifact prepared for open-science review. It
 contains the Rust prototype, two validation paths, a local web interface, test
 fixtures, an HTTP client for an oblivious-message-retrieval (OMR) service, and a
-source snapshot of that service in `omr-server/`. Generated keys, attestations, submitted reports, build products, and
-author-identifying metadata are intentionally excluded from the artifact tree.
+source snapshot of that service in `omr-server/`. It includes benchmark
+scripts and results. Generated keys, deployment attestations, submitted reports,
+and build products stay in local working directories.
 
 ### Artifact scope
 
@@ -25,6 +26,7 @@ author-identifying metadata are intentionally excluded from the artifact tree.
 | Local receiver/detector demonstration | `receiver` and `deadbug_detector` | No external OMR service |
 | OMR HTTP protocol and timing client | `rust_omr` binary | The OMR server from `omr-server/`, built separately and running on a trusted host |
 | Local bulletin-board UI | Flask application in `frontend/` | Python, Flask, and Flask-SQLAlchemy |
+| TDX validation benchmark | [TEE reproduction guide](validator/tee/README.md) | Docker, age, and an Intel TDX CVM for hardware evidence |
 
 The application-facing OMR modules currently form a compatibility prototype
 used by the local tests and demonstrations. The separate HTTP client preserves
@@ -47,6 +49,7 @@ deadbug/
 frontend/      Local Flask bulletin-board interface
 validator/     Standalone Foundry validator fixture
 omr-server/    C++ OMR server source snapshot (see omr-server/VENDORED.md)
+evaluation/    Benchmark scripts, trial data, and results
 ```
 
 ## Reproducing the artifact
@@ -130,15 +133,16 @@ before and after execution:
 
 ```bash
 cd deadbug/submitter
+FIXTURE=../../validator/tee/cases/paper_asset_security/exploit.json
 
 cargo run -- validation \
   --rpc-url "https://your-archive-rpc.example" \
-  --block-number 23555153 \
-  --block-time 1760193791 \
-  --from 0x9696f59E4d72E237BE84fFD425DCaD154Bf96976 \
-  --to 0x64F2095CC11e4726078F4A64d4279c7e7fB7e6Ec \
-  --value 0 \
-  --data 0xfa461e330000000000000000000000000000000000000000000000000000000000000001000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000600000000000000000000000000000000000000000000000000000000000000020000000000000000000000000c02aaa39b223fe8d0a0e5c4f27ead9083c756cc2
+  --block-number "$(jq -r .block_number "$FIXTURE")" \
+  --block-time "$(jq -r .block_time "$FIXTURE")" \
+  --from "$(jq -r .from "$FIXTURE")" \
+  --to "$(jq -r .to "$FIXTURE")" \
+  --value "$(jq -r .value "$FIXTURE")" \
+  --data "$(jq -r .data "$FIXTURE")"
 ```
 
 The validator starts Anvil on port `28545`. A decrease in one of the monitored
@@ -198,11 +202,24 @@ python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
 export DETECTOR_PATH="$(pwd)/../deadbug/target/release/deadbug_detector"
-flask --app app.py run
+flask --app app.py run --host 127.0.0.1
 ```
 
 The interface is a local research prototype. Its default Flask secret and SQLite
 configuration are not suitable for an Internet-facing deployment.
+
+## Evaluation results
+
+- [TEE validation report](evaluation/tee_validation/results/all_cases_10_runs/REPORT.md)
+- [OMR versus tag scan baseline](evaluation/omr_vs_tag_scan/results/summary.csv)
+- [OMR versus local clue scan](evaluation/omr_vs_local_clue_scan/results/table.md)
+- [OMR versus post-quantum tag scans](evaluation/omr_vs_pq_tag_scan/results/combined_table.md)
+- [OMR retrieval versus detection](evaluation/omr_retrieval_vs_detection/results/table.md)
+
+The tag-scan baseline provides the comparison figures and the
+[shared test indices](evaluation/omr_vs_tag_scan/results/ground_truth.csv).
+To regenerate the full tag-scan outputs, build the evaluation tools with
+`evaluation/build.sh` and run `evaluation/omr_vs_tag_scan/scripts/run_all.sh`.
 
 ## Generated data and key handling
 
@@ -219,7 +236,8 @@ export DEADDROP_LEGACY_OMR_KEYS_FILE="/absolute/path/to/omr-keys.txt"
 The following are intentionally excluded from the release tree:
 
 - generated private keys;
-- `submitted_data.json` and run-specific attestation material;
+- `submitted_data.json` and run-specific attestation material, including TEE
+  output written under `.deaddrop-local/`;
 - Rust `target/` directories and Docker build outputs;
 - the local Flask database.
 
